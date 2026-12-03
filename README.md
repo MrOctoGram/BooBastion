@@ -1,0 +1,13 @@
+# Boo Bastion
+
+Tower-Defense-Spiel, in dem du ein Spukhaus bist und Eindringlinge vertreibst. Browser (Handy und PC), später eventuell Steam.
+
+Konzept und Entwicklungsplan liegen als Claude-Dokumente im Projekt.
+
+## Inhalt
+
+| Ordner | Was |
+|---|---|
+| `prototyp/stilprobe-gothic/` | Erster Stilentwurf: KI-Bilder, freigestellt und in Three.js mit Licht, Nebel und Farbkorrektur zusammengesetzt. `index.html` im Browser über einen lokalen Server öffnen (z. B. `npx serve`). |
+| `werkzeuge/ki-assets/` | Skripte zum Erzeugen (`erzeugen.py`) und Freistellen (`freistellen.py`) von KI-Bildern. |
+| `docs/kunst/` | Stilregeln, Prompts und Seeds der verwendeten Bilder. |

@@ -1,0 +1,40 @@
+# KI-Assets: Stil, Prompts, Herkunft
+
+## Stilrichtung (Stand 2026-12-03)
+
+Düstere Gothic-Illustration nach Toms Referenzbildern: entsättigt (Anthrazit, Grau), Rot als einzige Akzentfarbe, Tusche- und Kupferstich-Linien, Grunge-Texturen. Glaubwürdig gruselig, aber **kein Blut, kein Splatter**.
+
+Im Spiel kommt die Stimmung zur Hälfte aus dem Code: Die Farbkorrektur entsättigt alles außer Rot, dazu Vignette, Korn, Flecken, Nebel und echtes Licht (Kerzen warm, Geister kalt, Taschenlampen als Lichtkegel).
+
+## Regeln für neue Assets
+
+- Figuren und Requisiten einzeln, ganze Figur von Kopf bis Schuhen, auf weißem Hintergrund (Geister auf schwarzem).
+- Blickrichtung möglichst nach rechts; gespiegelt wird im Code.
+- Lieber hellere Kleidung oder Rotakzente: Schwarze Kleidung verschwindet vor dunklen Wänden (der Code hilft mit einem Randlicht, aber nur begrenzt).
+- Prompt immer mit dem gemeinsamen Stilteil, keine Namen anderer Spiele oder Künstler.
+- Gute Seeds unten eintragen.
+
+Gemeinsamer Stilteil:
+
+> black ink drawing on white paper, bold etched lines, crosshatch shading, crimson red accents, gothic horror comic illustration, no blood
+
+## Verwendete Bilder (Pollinations, Modell „sana“)
+
+| Asset | Prompt-Name in `erzeugen.py` | Seed | Nachbearbeitung |
+|---|---|---|---|
+| Raum | `raum` | 11 | Rand und Wasserzeichen abgeschnitten, auf 1600 px hochskaliert |
+| Maklerin | `maklerin3` | 33 | linke Hälfte, freigestellt |
+| Geisterjäger | `jaeger2` | 22 | freigestellt |
+| Geist | `geist3` | 34 | freigestellt, aufgehellt, Saum 30 % |
+| Kandelaber | `kandelaber2` | 22 | freigestellt |
+| Porträt | `portraet2` | 21 | ovale Maske mit Rahmen |
+
+## Grenzen der kostenlosen Online-Erzeugung
+
+- Nur ein schwächeres Modell, rund 970 px, gelegentlich ausgelastet.
+- Figuren werden oft halbrealistisch statt gezeichnet; Stil schwankt von Bild zu Bild.
+- Hände, Füße und abgeschnittene Beine kommen häufig vor; pro Asset 4 bis 8 Versuche einplanen.
+
+## Nächster Schritt: lokal auf Toms PC (RTX 2080 Ti, 11 GB)
+
+Kostenlos und deutlich besser: ComfyUI oder Forge mit SDXL (läuft flüssig mit 11 GB), dazu ein eigener Stil-LoRA aus 20 bis 30 ausgewählten Bildern, damit alle Assets gleich aussehen. Flux geht auf der Karte nur in verkleinerten Fassungen und langsam.
