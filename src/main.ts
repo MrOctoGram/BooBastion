@@ -10,6 +10,7 @@ import { setupHud } from './ui/hud';
 import { Tooltips } from './ui/tooltip';
 import { createSettings } from './settings';
 import { Feel } from './feel/feel';
+import { AudioEngine } from './audio/audio';
 import { Vector3 } from 'three';
 import { registerServiceWorker } from './pwa';
 import { RoundStats } from './game/roundStats';
@@ -58,9 +59,12 @@ function start(container: HTMLElement): void {
   let speed = 1;
   let paused = false;
   const feel = new Feel('vibrate' in navigator ? (p) => navigator.vibrate(p) : null);
+  const audio = new AudioEngine();
   const applySettings = () => {
-    feel.shakeEnabled = settings.get().shake;
-    feel.vibrationEnabled = settings.get().vibration;
+    const s = settings.get();
+    feel.shakeEnabled = s.shake;
+    feel.vibrationEnabled = s.vibration;
+    audio.setVolumes({ master: s.volMaster, sfx: s.volSfx, ambience: s.volAmbience });
   };
   applySettings();
   settings.onChange(applySettings);
@@ -94,7 +98,11 @@ function start(container: HTMLElement): void {
     },
     getReportText: () => lastReport,
     onSpeedChange: (s) => (speed = s),
-    onPauseChange: (p) => (paused = p),
+    onPauseChange: (p) => {
+      paused = p;
+      audio.setPaused(p);
+    },
+    sound: (id) => audio.play(id),
     onSelectSlot: (slot, range) => view.setSelectedSlot(slot, range),
   });
 
@@ -143,7 +151,11 @@ function start(container: HTMLElement): void {
       }
     }
     view.handleEvents(events);
-    if (stressCount === 0) feel.handle(events);
+    if (stressCount === 0) {
+      feel.handle(events);
+      audio.handle(events);
+      audio.setTension(game.phase === 'wave' ? Math.min(1, 0.3 + game.wave / game.waveCount) : 0);
+    }
     ui.handleEvents(events, (id) => {
       const v = game.visitors.find((x) => x.id === id);
       return v ? view.project(v.x, v.def.height + 0.5, v.z, iso.camera, size.w, size.h) : null;

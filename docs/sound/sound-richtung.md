@@ -1,0 +1,54 @@
+# Sound-Richtung
+
+Ton macht in einem Gruselspiel die halbe Wirkung. Ziel: glaubwürdig unheimlich wie ein altes Haus bei Nacht, nie schrill, nie eklig. Der große Schreck soll zusammenzucken lassen, die vielen kleinen Treffer bleiben ein leiser Teppich.
+
+## Klangbild
+
+- **Atmosphäre:** Wind ums Haus, ein tiefer, leicht schwebender Brummton, ab und zu knarrt Holz. Während einer Welle wird die Atmosphäre heller und drängender (Filter öffnet sich), in der Pause dumpf und leise.
+- **Spuk nach Schreckensart:** Jede Art hat einen eigenen, sofort erkennbaren Klang. Wer blind spielt, soll hören, welche Art gerade trifft.
+  - Dunkel: fauchendes Erlöschen, tief abfallend
+  - Laut: scheppernde Glocken und Klingeln (unharmonische Teiltöne wie echtes Metall)
+  - Unheimlich: Flüstern mit Zittern und gleitender Tonhöhe
+  - Schock: trockener Knall mit Absacken in die Tiefe
+- **Besucher:** erschrockenes Luftholen bei der Flucht. Großer Schreck (Kette aus 3+ Arten): Orchesterschlag mit Paukenschlag.
+- **Haus:** Herzschlag mit dissonantem Nachhall, wenn ein Besucher das Herz erreicht. Ferne Turmglocke zum Wellenstart.
+- **Bedienung:** kurze, weiche Klicks. Ablehnung (zu teuer) als tiefes Brummen. Öffnen und Schließen als leises Wischen.
+- **Kein Splatter:** keine Schreie, kein Würgen, kein Blut-Geräusch.
+
+## Regeln
+
+1. **Lautstärke folgt Bedeutung,** genau wie beim Game Feel. Abgebrühte Treffer (×½) sind stumm.
+2. **Kein Klangbrei.** Jeder Klang hat eine Höchstzahl gleichzeitiger Stimmen und einen Mindestabstand (`SOUNDS` in `src/audio/audio.ts`). Am Ende sitzt ein sanfter Begrenzer.
+3. **Variation.** Jeder Klang wird leicht in der Tonhöhe gestreut, damit 50 gleiche Treffer nicht maschinell klingen.
+4. **Drei Regler** im Pausenmenü: Lautstärke, Effekte, Atmosphäre. Die Regler sind quadratisch, „50 %“ klingt also wirklich etwa halb so laut.
+5. **Ton startet erst nach der ersten Berührung** (Vorgabe der Browser). Geht die App in den Hintergrund, verstummt sie.
+6. **Musik** kommt später. Sie braucht einen eigenen Kanal, der in `AudioEngine` schon vorgesehen werden kann.
+
+## Platzhalter: im Browser erzeugt
+
+Alle jetzigen Klänge sind **keine Aufnahmen**, sondern werden im Browser aus Oszillatoren, Rauschen und Filtern erzeugt (`src/audio/synth.ts`). Vorteile: keine Lizenzfragen, null Download, jede Richtung lässt sich per Zahl ändern. Das reicht, um zu prüfen, ob das Gruseln funktioniert.
+
+Hörproben aller Klänge als WAV liegen im Projektordner unter `boobastion/sound-proben/`.
+
+## Später: echte Aufnahmen (nur CC0)
+
+Wenn ein erzeugter Klang nicht reicht, ersetzen wir sein Rezept durch eine Aufnahme. Erlaubt sind nur Quellen mit **CC0** (gemeinfrei, keine Namensnennung nötig, kommerziell erlaubt, auch für Steam):
+
+| Quelle                                    | Was                                        | Hinweis                                       |
+| ----------------------------------------- | ------------------------------------------ | --------------------------------------------- |
+| Kenney (kenney.nl), Audio-Pakete          | Bedienung, Aufprall, Glocken, RPG-Geräusche | durchgehend CC0                               |
+| Freesound (freesound.org)                 | Wind, Knarren, Türen, Atmen                | **nur** Filter „Creative Commons 0“ verwenden |
+| OpenGameArt (opengameart.org)             | Ambiente, Musik                            | nur Einträge mit Lizenz CC0                   |
+| Sonniss „GDC Game Audio Bundle“           | sehr hochwertige Effekte                   | eigene lizenzfreie Lizenz, **nicht CC0**: vorher fragen |
+
+Jede Aufnahme kommt mit Quelle, Autor, Link und Lizenz in [`docs/lizenzen.md`](../lizenzen.md). Dateien als `.ogg` und `.m4a` (Safari), höchstens 100 KB pro Effekt, Atmosphäre gestreamt.
+
+## Hörproben
+
+Claude rendert alle Rezepte bei Bedarf mit `OfflineAudioContext` aus dem Entwicklungsserver in WAV-Dateien (Projektordner `boobastion/sound-proben/`). So lässt sich die Richtung beurteilen, ohne zu spielen.
+
+## Wo es im Code steht
+
+- `src/audio/synth.ts`: die Rezepte
+- `src/audio/audio.ts`: Kanäle, Mischpult (`SOUNDS`), Zuordnung Ereignis → Klang (`soundFor`), Begrenzer, Atmosphäre
+- `tests/audio.test.ts`: jede Schreckensart klingt anders, Begrenzer greift

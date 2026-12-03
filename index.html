@@ -101,12 +101,24 @@
       aria-modal="true"
       aria-labelledby="pause-title"
     >
-      <div class="panel center">
+      <div class="panel center pause-panel">
         <h2 id="pause-title" data-i18n="pause.title">Pause</h2>
         <div class="settings">
           <div class="setting">
             <span data-i18n="settings.language"></span>
             <div id="set-lang" class="seg" role="group"></div>
+          </div>
+          <div class="setting">
+            <label for="set-volMaster" data-i18n="settings.volMaster"></label>
+            <input id="set-volMaster" class="slider" type="range" min="0" max="100" step="5" />
+          </div>
+          <div class="setting">
+            <label for="set-volSfx" data-i18n="settings.volSfx"></label>
+            <input id="set-volSfx" class="slider" type="range" min="0" max="100" step="5" />
+          </div>
+          <div class="setting">
+            <label for="set-volAmbience" data-i18n="settings.volAmbience"></label>
+            <input id="set-volAmbience" class="slider" type="range" min="0" max="100" step="5" />
           </div>
           <div id="row-shake" class="setting">
             <span data-i18n="settings.shake"></span>

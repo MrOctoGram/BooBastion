@@ -269,14 +269,32 @@ body {
 }
 
 /* ---------- Pause ---------- */
+.panel.pause-panel {
+  width: min(760px, 100%);
+}
+
 .pause-actions {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: var(--sp-2);
   margin-top: var(--sp-3);
 }
 
+/* Einstellungen zweispaltig, wenn Platz ist: auf dem Handy quer passt dann alles ohne Scrollen */
 .settings {
-  margin: var(--sp-3) 0 var(--sp-2);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  column-gap: var(--sp-5);
+  margin: var(--sp-2) 0;
+}
+
+@media (max-height: 500px) {
+  .settings .setting {
+    padding: 0;
+  }
+  .pause-panel h2 {
+    margin-bottom: 0;
+  }
 }
 
 .version {

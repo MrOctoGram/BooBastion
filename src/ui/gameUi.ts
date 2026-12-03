@@ -4,6 +4,7 @@ import { SCARE_TYPES, type HauntDef, type Reaction } from '../game/types';
 import type { I18n, MessageKey } from '../i18n';
 import { iconSvg, SCARE_COLORS } from './icons';
 import { shareOrCopy } from './report';
+import type { SoundId } from '../audio/synth';
 
 /**
  * Bedienoberfläche als HTML über dem Spielbild.
@@ -34,6 +35,8 @@ export interface GameUiCallbacks {
   onSpeedChange(speed: number): void;
   onPauseChange(paused: boolean): void;
   onSelectSlot(slot: number | null, range: number): void;
+  /** Bedien-Klang abspielen */
+  sound(id: SoundId): void;
 }
 
 /** Wie lange der Bestätigungs-Zustand bei gefährlichen Aktionen hält */
@@ -75,6 +78,11 @@ export class GameUi {
     $('end-again').addEventListener('click', () => this.cb.onRestart());
     $('end-report').addEventListener('click', () => void this.shareReport());
     document.addEventListener('keydown', (e) => this.onKey(e));
+    // Jeder Knopf klickt hörbar (Karten haben eigene Klänge)
+    document.addEventListener('click', (e) => {
+      const el = e.target instanceof Element ? e.target.closest('.btn') : null;
+      if (el && !el.matches(':disabled')) this.cb.sound('ui.tap');
+    });
     // Wer die App verlässt (Anruf, anderer Tab), findet das Spiel pausiert wieder
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && this.game.phase === 'wave') this.setPaused(true);
@@ -138,6 +146,7 @@ export class GameUi {
     this.restartArmedUntil = 0;
     this.renderPause();
     $('pause').hidden = !paused;
+    this.cb.sound(paused ? 'ui.open' : 'ui.close');
     if (paused) $('pause-resume').focus({ preventScroll: true });
     this.cb.onPauseChange(paused || !$('briefing').hidden);
   }
@@ -200,12 +209,14 @@ export class GameUi {
     this.renderBriefing();
     $('briefing-close').textContent = this.i18n.t(intro ? 'mission.go' : 'build.close');
     $('briefing').hidden = false;
+    this.cb.sound('ui.open');
     $('briefing-close').focus({ preventScroll: true });
     this.cb.onPauseChange(true);
   }
 
   private closeBriefing(): void {
     $('briefing').hidden = true;
+    this.cb.sound('ui.close');
     this.cb.onPauseChange(this.paused);
   }
 
@@ -314,6 +325,7 @@ export class GameUi {
       });
       this.cb.onSelectSlot(slot, 0);
     }
+    if ($('sheet').hidden) this.cb.sound('ui.open');
     $('sheet').hidden = false;
     this.refreshAffordable();
   }
@@ -335,12 +347,14 @@ export class GameUi {
     const h = HAUNTS.find((x) => x.id === id)!;
     const missing = h.cost - Math.floor(this.game.shivers);
     if (missing > 0) {
+      this.cb.sound('ui.deny');
       $('sheet-detail').textContent = this.i18n.t('build.tooExpensive', { count: missing });
       this.cb.onSelectSlot(slot, h.range);
       return;
     }
     if (twoStep && this.armedHaunt !== id) {
       this.armedHaunt = id;
+      this.cb.sound('ui.tap');
       document
         .querySelectorAll<HTMLButtonElement>('#sheet .card')
         .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.haunt === id)));

@@ -9,11 +9,18 @@ export interface Settings {
   shake: boolean;
   /** Vibration am Handy (wo das Gerät es kann) */
   vibration: boolean;
+  /** Lautstärken 0..1 */
+  volMaster: number;
+  volSfx: number;
+  volAmbience: number;
 }
 
 export const DEFAULTS: Settings = {
   shake: true,
   vibration: true,
+  volMaster: 0.8,
+  volSfx: 1,
+  volAmbience: 0.6,
 };
 
 const KEY = 'boobastion.settings.v1';
