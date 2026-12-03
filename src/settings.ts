@@ -9,6 +9,8 @@ export interface Settings {
   shake: boolean;
   /** Vibration am Handy (wo das Gerät es kann) */
   vibration: boolean;
+  /** Hinweise der Einführung zeigen */
+  tips: boolean;
   /** Lautstärken 0..1 */
   volMaster: number;
   volSfx: number;
@@ -18,6 +20,7 @@ export interface Settings {
 export const DEFAULTS: Settings = {
   shake: true,
   vibration: true,
+  tips: true,
   volMaster: 0.8,
   volSfx: 1,
   volAmbience: 0.6,

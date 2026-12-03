@@ -11,6 +11,9 @@ import { Tooltips } from './ui/tooltip';
 import { createSettings } from './settings';
 import { Feel } from './feel/feel';
 import { AudioEngine } from './audio/audio';
+import { VISITORS } from './game/content';
+import { EMPTY_MEMORY, Tutorial, type CoachTarget, type TutorialMemory } from './game/tutorial';
+import { Coach } from './ui/coach';
 import { Vector3 } from 'three';
 import { registerServiceWorker } from './pwa';
 import { RoundStats } from './game/roundStats';
@@ -22,7 +25,26 @@ const STEP = 1 / 30;
 const i18n = createI18n();
 i18n.apply();
 const settings = createSettings();
-setupHud(i18n, settings, __APP_VERSION__);
+
+// Einführung: was dieses Gerät schon gesehen hat
+const TUTORIAL_KEY = 'boobastion.tutorial.v1';
+function loadTutorial(): TutorialMemory {
+  try {
+    const raw = localStorage.getItem(TUTORIAL_KEY);
+    return raw ? { ...EMPTY_MEMORY, ...(JSON.parse(raw) as TutorialMemory) } : EMPTY_MEMORY;
+  } catch {
+    return EMPTY_MEMORY;
+  }
+}
+function saveTutorial(m: TutorialMemory): void {
+  try {
+    localStorage.setItem(TUTORIAL_KEY, JSON.stringify(m));
+  } catch {
+    // Speicher gesperrt: Einführung kommt dann beim nächsten Mal wieder
+  }
+}
+let tutorialReset: () => void = () => undefined;
+setupHud(i18n, settings, __APP_VERSION__, () => tutorialReset());
 new Tooltips(i18n);
 registerServiceWorker();
 
@@ -68,6 +90,10 @@ function start(container: HTMLElement): void {
   };
   applySettings();
   settings.onChange(applySettings);
+  const sprites = Object.fromEntries(VISITORS.map((v) => [v.id, v.sprite]));
+  const newTutorial = (g: Game) => new Tutorial(g, loadTutorial(), settings.get().tips, sprites);
+  let tutorial = newTutorial(game);
+  const coach = new Coach(i18n, import.meta.env.BASE_URL);
   const camRight = new Vector3();
   const camUp = new Vector3();
   const newStats = (g: Game) =>
@@ -92,6 +118,8 @@ function start(container: HTMLElement): void {
     onRestart: () => {
       game = newGame();
       stats = newStats(game);
+      tutorial = newTutorial(game);
+      coach.hideTip();
       lastReport = '';
       view = new ManorView(game, import.meta.env.BASE_URL);
       ui.setGame(game);
@@ -103,7 +131,10 @@ function start(container: HTMLElement): void {
       audio.setPaused(p);
     },
     sound: (id) => audio.play(id),
-    onSelectSlot: (slot, range) => view.setSelectedSlot(slot, range),
+    onSelectSlot: (slot, range) => {
+      view.setSelectedSlot(slot, range);
+      tutorial.onSheet(slot);
+    },
   });
 
   attachCameraControls(
@@ -118,11 +149,23 @@ function start(container: HTMLElement): void {
     },
   );
 
+  tutorialReset = () => {
+    saveTutorial(EMPTY_MEMORY);
+    ui.onRestartRequested();
+  };
+
   if (stressCount > 0) {
     document.getElementById('hint')!.textContent = i18n.t('stress.title', { count: stressCount });
   } else {
-    ui.showBriefing(true);
+    // Kein Erklärtext vorab: Titel einblenden und loslegen. Die Einführung führt durch den Anfang.
+    ui.showMissionBanner();
   }
+
+  const projectTarget = (t: CoachTarget) => {
+    if (t.kind !== 'slot' && t.kind !== 'visitor') return null;
+    const a = view.anchorOf(t);
+    return a ? view.project(a.x, a.y, a.z, iso.camera, size.w, size.h) : null;
+  };
 
   const fpsEl = document.getElementById('fps')!;
   fpsEl.hidden = !showFps;
@@ -154,6 +197,20 @@ function start(container: HTMLElement): void {
     if (stressCount === 0) {
       feel.handle(events);
       audio.handle(events);
+      tutorial.onEvents(events);
+      const memory = tutorial.takeMemory();
+      if (memory) saveTutorial(memory);
+      const hint = ui.modalOpen ? null : tutorial.coach();
+      coach.update(hint, projectTarget);
+      view.setCoachSlot(hint?.target?.kind === 'slot' && !ui.sheetOpen ? hint.target.slot : null);
+      ui.setHintAllowed(!tutorial.active);
+      if (!ui.modalOpen && coach.canShowTip(now)) {
+        const tip = tutorial.nextTip();
+        if (tip) {
+          coach.showTip(tip, now);
+          if (tip.text === 'tut.newVisitor' || tip.text === 'tut.visitors') ui.markVisitorNews();
+        }
+      }
       audio.setTension(game.phase === 'wave' ? Math.min(1, 0.3 + game.wave / game.waveCount) : 0);
     }
     ui.handleEvents(events, (id) => {

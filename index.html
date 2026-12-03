@@ -62,6 +62,8 @@
 
     <div id="toast" class="toast" role="status"></div>
     <div id="tip" class="tip" role="tooltip"></div>
+    <div id="coach" class="coach" role="status" hidden></div>
+    <button id="tipcard" type="button" class="tipcard" aria-live="polite" hidden></button>
 
     <section id="sheet" class="sheet" hidden aria-labelledby="sheet-title">
       <div class="sheet-head">
@@ -127,6 +129,13 @@
           <div id="row-vibration" class="setting" hidden>
             <span data-i18n="settings.vibration"></span>
             <button id="set-vibration" type="button" class="btn toggle" role="switch"></button>
+          </div>
+          <div class="setting">
+            <span data-i18n="settings.tips"></span>
+            <span class="setting-pair">
+              <button id="set-resetTips" type="button" class="btn btn-ghost"></button>
+              <button id="set-tips" type="button" class="btn toggle" role="switch"></button>
+            </span>
           </div>
           <div id="row-fullscreen" class="setting" hidden>
             <span data-i18n="hud.fullscreen"></span>

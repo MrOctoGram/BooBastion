@@ -109,5 +109,20 @@
   "banner.bigScare": "Big scare!",
   "settings.volMaster": "Volume",
   "settings.volSfx": "Effects",
-  "settings.volAmbience": "Atmosphere"
+  "settings.volAmbience": "Atmosphere",
+  "tut.slot": "Tap this spot to haunt it.",
+  "tut.card": "Kids fear the dark. Dying candles make it dark. Pick them.",
+  "tut.start": "Ready? Start the first wave. You can set up more first.",
+  "tut.badge": "The badge above the head shows what someone fears.",
+  "tut.fear": "Big number: double scare! Use what visitors fear.",
+  "tut.tough": "Small grey number: hardened. This type barely works on them.",
+  "tut.chain": "Shiver chain! Different types in quick succession give a bonus.",
+  "tut.habit": "Habituation: the same type in a row gets weaker. Mix it up!",
+  "tut.lure": "Heart: they love it! They stop, fascinated, instead of fleeing.",
+  "tut.heart": "Someone reached the heart of the house. At 0 house peace the night is lost.",
+  "tut.visitors": "Here you can always see who is coming and what they fear.",
+  "tut.newVisitor": "New: {visitor}",
+  "tut.gotIt": "Got it",
+  "settings.tips": "Hints",
+  "settings.resetTips": "Replay intro"
 }
