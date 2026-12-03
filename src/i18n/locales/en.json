@@ -1,0 +1,16 @@
+{
+  "meta.title": "Boo Bastion",
+  "meta.tagline": "Scare the visitors out of your haunted house.",
+  "hud.language": "Deutsch",
+  "hud.languageLabel": "Change language",
+  "hud.version": "Version {version}",
+  "hud.fullscreen": "Fullscreen",
+  "scene.testTitle": "Test room",
+  "scene.testHint": "Drag to pan, mouse wheel or two fingers to zoom.",
+  "rotate.title": "Please rotate",
+  "rotate.body": "Boo Bastion is played in landscape. Turn your phone sideways.",
+  "house.manor": "Manor",
+  "house.smartHome": "Smart Home",
+  "visitor.count": "{count} visitors",
+  "error.webgl": "Sorry, your browser does not support WebGL. Try a current Chrome, Firefox or Safari."
+}

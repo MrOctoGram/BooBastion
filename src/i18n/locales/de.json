@@ -1,0 +1,16 @@
+{
+  "meta.title": "Boo Bastion",
+  "meta.tagline": "Verjage die Besucher aus deinem Spukhaus.",
+  "hud.language": "English",
+  "hud.languageLabel": "Sprache wechseln",
+  "hud.version": "Version {version}",
+  "hud.fullscreen": "Vollbild",
+  "scene.testTitle": "Testraum",
+  "scene.testHint": "Ziehen zum Verschieben, Mausrad oder zwei Finger zum Zoomen.",
+  "rotate.title": "Bitte drehen",
+  "rotate.body": "Boo Bastion spielt sich im Querformat. Drehe dein Handy zur Seite.",
+  "house.manor": "Herrenhaus",
+  "house.smartHome": "Smart Home",
+  "visitor.count": "{count} Besucher",
+  "error.webgl": "Dein Browser kann leider kein WebGL. Probiere einen aktuellen Chrome, Firefox oder Safari."
+}

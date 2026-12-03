@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0b090e" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <title>Boo Bastion</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <div id="game"></div>
+
+    <header class="hud hud-top">
+      <div class="hud-title">
+        <strong data-i18n="meta.title">Boo Bastion</strong>
+        <span data-i18n="scene.testTitle">Testraum</span>
+      </div>
+      <div class="hud-buttons">
+        <button id="btn-fullscreen" type="button" data-i18n="hud.fullscreen" hidden>
+          Vollbild
+        </button>
+        <button
+          id="btn-lang"
+          type="button"
+          data-i18n="hud.language"
+          data-i18n-aria-label="hud.languageLabel"
+        >
+          English
+        </button>
+      </div>
+    </header>
+
+    <footer class="hud hud-bottom">
+      <span data-i18n="scene.testHint"></span>
+      <span id="version" class="version"></span>
+    </footer>
+
+    <div id="rotate" class="overlay rotate" role="alert">
+      <div class="rotate-icon" aria-hidden="true">⟳</div>
+      <h1 data-i18n="rotate.title">Bitte drehen</h1>
+      <p data-i18n="rotate.body"></p>
+    </div>
+
+    <div id="error" class="overlay" hidden><p></p></div>
+
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
