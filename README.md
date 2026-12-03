@@ -4,7 +4,7 @@ Tower-Defense-Spiel, in dem du als Geist ein Spukhaus verteidigst und Besucher v
 
 **Spielen:** https://mroctogram.github.io/BooBastion/ (jede Änderung auf `main` wird automatisch veröffentlicht)
 
-Konzept und Entwicklungsplan liegen als Claude-Dokumente im Projekt.
+**Roter Faden:** [`docs/boo-bastion-gesamtkonzept.md`](docs/boo-bastion-gesamtkonzept.md) enthält Vision, Setting, Mechaniken, Grafik, Technik, Entscheidungslog, Roadmap und offene Fragen. Wer am Projekt arbeitet, liest es zuerst.
 
 ## Aufbau
 
