@@ -62,3 +62,10 @@ Im Code verstärkt die Farbkorrektur den Look: Helligkeit in wenige Stufen (flä
 ## Ansicht
 
 Vergleich Querschnitt vs. isometrisch: `ansicht-vergleich.jpg`. Empfehlung: Querschnitt (Seitenansicht).
+
+## Entscheidung 2026-12-03 abends: isometrisch, modernes Setting
+
+- Ansicht isometrisch (orthografische Kamera). Haus und Möbel als 3D-Modelle (Toon-Schattierung, Konturen), Figuren als 2D-Bilder auf Skelett-Gitter.
+- Figuren brauchen zwei Ansichten (schräg vorn, schräg hinten, je leicht von oben ~30°), gespiegelt = vier Richtungen.
+- Setting heute: alte Geister in modernen Häusern, moderne Besucher.
+- Iso-Probe nutzt: `makl5` Seed 53, `infl5` Seed 51, `hand5` Seed 51 (Prompts in `erzeugen_jobs_stand.py`), Geist wie oben.

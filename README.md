@@ -8,6 +8,7 @@ Konzept und Entwicklungsplan liegen als Claude-Dokumente im Projekt.
 
 | Ordner | Was |
 |---|---|
+| `prototyp/iso-haus/` | Isometrische Probe (aktuelle Richtung): modernes Haus als 3D-Kulisse mit aufgeschnittenen Wänden, gezeichnete KI-Figuren mit Skelett-Gitter, Weg vom Eingang zum Herz des Hauses. |
 | `prototyp/stilprobe-gothic/` | Erster Stilentwurf: KI-Bilder, freigestellt und in Three.js mit Licht, Nebel und Farbkorrektur zusammengesetzt. `index.html` im Browser über einen lokalen Server öffnen (z. B. `npx serve`). |
 | `werkzeuge/ki-assets/` | Skripte zum Erzeugen (`erzeugen.py`) und Freistellen (`freistellen.py`) von KI-Bildern. |
 | `docs/kunst/` | Stilregeln, Prompts und Seeds der verwendeten Bilder. |
