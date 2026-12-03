@@ -101,5 +101,10 @@
   "build.missing": "{count} short",
   "build.confirm": "Tap again to set up",
   "build.detail": "Scare {damage} · every {seconds} s · range {range}",
-  "build.tooExpensive": "Not enough shivers: {count} short."
+  "build.tooExpensive": "Not enough shivers: {count} short.",
+  "settings.shake": "Screen shake",
+  "settings.vibration": "Vibration",
+  "banner.wave": "Wave {wave}",
+  "banner.lastWave": "Final wave",
+  "banner.bigScare": "Big scare!"
 }

@@ -77,7 +77,7 @@ export type GameEvent =
   | { kind: 'fire'; haunt: number; targets: number[] }
   | { kind: 'build'; haunt: number; slot: number; hauntId: string }
   | { kind: 'sell'; slot: number; hauntId: string; value: number }
-  | { kind: 'flee'; visitor: number; reward: number }
+  | { kind: 'flee'; visitor: number; reward: number; chain: number }
   | { kind: 'heart'; visitor: number; visitorType: string; cost: number }
   | { kind: 'waveStart'; wave: number }
   | { kind: 'waveEnd'; wave: number; bonus: number }
@@ -340,7 +340,7 @@ export class Game {
       v.state = 'fleeing';
       const reward = v.def.reward + (chain >= 2 ? chain : 0);
       this.shivers += reward;
-      this.events.push({ kind: 'flee', visitor: v.id, reward });
+      this.events.push({ kind: 'flee', visitor: v.id, reward, chain });
     }
   }
 

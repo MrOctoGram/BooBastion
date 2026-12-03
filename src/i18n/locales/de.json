@@ -101,5 +101,10 @@
   "build.missing": "fehlen {count}",
   "build.confirm": "Nochmal tippen zum Aufstellen",
   "build.detail": "Schrecken {damage} · alle {seconds} s · Reichweite {range}",
-  "build.tooExpensive": "Zu wenig Schauder: Es fehlen {count}."
+  "build.tooExpensive": "Zu wenig Schauder: Es fehlen {count}.",
+  "settings.shake": "Bildschirmwackeln",
+  "settings.vibration": "Vibration",
+  "banner.wave": "Welle {wave}",
+  "banner.lastWave": "Letzte Welle",
+  "banner.bigScare": "Großer Schreck!"
 }

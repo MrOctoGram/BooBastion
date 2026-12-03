@@ -49,6 +49,10 @@ export class GameUi {
   private lastPointer: string = 'mouse';
   private restartArmedUntil = 0;
   private floatLayer = $('floats');
+  /** angezeigte Schauder zählen sichtbar hoch bzw. runter */
+  private shownShivers = -1;
+  private shownHealth = -1;
+  private lastShivers = 0;
 
   constructor(
     private game: Game,
@@ -93,7 +97,23 @@ export class GameUi {
     this.setPaused(false);
     $('end').hidden = true;
     this.lastRender = '';
+    this.shownShivers = -1;
+    this.shownHealth = -1;
     this.floatLayer.replaceChildren();
+  }
+
+  /** CSS-Animation neu starten, auch wenn sie gerade läuft */
+  private replay(el: HTMLElement, cls: string): void {
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+  }
+
+  private banner(text: string, big = false): void {
+    const el = $('banner');
+    el.textContent = text;
+    el.classList.toggle('big', big);
+    this.replay(el, 'show');
   }
 
   // ---------- Hauptaktionen ----------
@@ -386,6 +406,13 @@ export class GameUi {
         if (this.floatLayer.childElementCount > 40) this.floatLayer.firstElementChild?.remove();
       } else if (e.kind === 'waveEnd') {
         this.toast(t('toast.waveDone', { bonus: e.bonus }));
+      } else if (e.kind === 'waveStart') {
+        const last = e.wave === this.game.waveCount - 1;
+        this.banner(last ? t('banner.lastWave') : t('banner.wave', { wave: e.wave + 1 }));
+      } else if (e.kind === 'flee' && e.chain >= 3) {
+        this.banner(t('banner.bigScare'), true);
+      } else if (e.kind === 'heart') {
+        this.replay($('vignette'), 'flash');
       } else if (e.kind === 'won' || e.kind === 'lost') {
         this.showEnd();
       }
@@ -441,10 +468,23 @@ export class GameUi {
 
   update(): void {
     const g = this.game;
+    const target = Math.floor(g.shivers);
+    if (this.shownShivers < 0) this.shownShivers = this.lastShivers = target;
+    if (target > this.lastShivers) this.replay($('stat-shivers'), 'bump');
+    this.lastShivers = target;
+    if (this.shownShivers !== target) {
+      const diff = target - this.shownShivers;
+      // in wenigen Bildern hinzählen, große Sprünge schneller
+      this.shownShivers += Math.sign(diff) * Math.max(1, Math.round(Math.abs(diff) * 0.25));
+      if (Math.sign(target - this.shownShivers) !== Math.sign(diff)) this.shownShivers = target;
+    }
+    if (this.shownHealth >= 0 && g.houseHealth < this.shownHealth)
+      this.replay($('stat-house'), 'hurt');
+    this.shownHealth = g.houseHealth;
     const key = [
       g.phase,
       g.wave,
-      Math.floor(g.shivers),
+      this.shownShivers,
       g.houseHealth,
       Math.floor(g.energy),
       this.speed,
@@ -456,7 +496,7 @@ export class GameUi {
     $('stat-house').innerHTML =
       `${iconSvg('heart', '#ff3b4a')} <b>${g.houseHealth}</b><span class="sr">${t('hud.house')}</span>`;
     $('stat-shivers').innerHTML =
-      `${iconSvg('shiver', '#e8e2d6')} <b>${Math.floor(g.shivers)}</b><span class="sr">${t('hud.shivers')}</span>`;
+      `${iconSvg('shiver', '#e8e2d6')} <b>${this.shownShivers}</b><span class="sr">${t('hud.shivers')}</span>`;
     $('energy-fill').style.width = `${g.energy}%`;
     $('stat-wave').textContent = t('hud.wave', {
       wave: Math.min(g.wave + 1, g.waveCount),

@@ -71,6 +71,17 @@ interface VisitorView {
   barWidth: number;
   facingRight: boolean;
   phase: number;
+  /** Treffer-Blitz 1 → 0 und Farbe der Schreckensart */
+  hit: number;
+  hitColor: Color;
+  /** Schreck-Sprung bei Flucht 1 → 0 */
+  jump: number;
+}
+
+/** Ease-out mit Überschwingen: für Aufpoppen */
+function easeOutBack(t: number): number {
+  const c = 1.9;
+  return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2;
 }
 
 interface Pulse {
@@ -98,6 +109,9 @@ export class ManorView {
   private readonly heartLight: PointLight;
   private time = 0;
   private readonly floating: Sprite[] = [];
+  /** abgebaute Spukwesen, die gerade verschwinden */
+  private readonly dying: { view: Group; age: number }[] = [];
+  private heartFlash = 0;
 
   constructor(
     private readonly game: Game,
@@ -388,6 +402,9 @@ export class ManorView {
       barWidth,
       facingRight: true,
       phase: (v.id * 0.37) % (Math.PI * 2),
+      hit: 0,
+      hitColor: new Color(1, 1, 1),
+      jump: 0,
     };
   }
 
@@ -473,15 +490,17 @@ export class ManorView {
     g.position.set(slot.x, 0, slot.z);
     // zur Kamera drehen, damit Bilder und Klingeln sichtbar sind
     g.rotation.y = Math.PI / 4;
+    g.userData.spawn = 0;
+    g.scale.setScalar(0.01);
     this.scene.add(g);
     return g;
   }
 
-  private pulse(x: number, z: number, type: ScareType, radius: number): void {
+  private pulse(x: number, z: number, type: ScareType | null, radius: number): void {
     const mesh = new Mesh(
       this.ringGeometry,
       new MeshBasicMaterial({
-        color: SCARE_COLORS[type],
+        color: type ? SCARE_COLORS[type] : 0xece5d8,
         transparent: true,
         opacity: 0.8,
         depthWrite: false,
@@ -496,16 +515,31 @@ export class ManorView {
 
   // ---------- pro Bild ----------
 
-  /** Verarbeitet Spielereignisse, die Grafik brauchen (Pulse beim Auslösen). */
+  /** Verarbeitet Spielereignisse, die Grafik brauchen: Pulse, Treffer-Blitze, Sprünge. */
   handleEvents(events: GameEvent[]): void {
     for (const e of events) {
-      if (e.kind !== 'fire') continue;
-      const h = this.game.haunts.find((x) => x?.id === e.haunt);
-      if (!h) continue;
-      const slot = this.game.map.slots[h.slot]!;
-      this.pulse(slot.x, slot.z, h.def.type, h.def.area ? h.def.range : 0.8);
-      const view = this.hauntViews.get(h.id);
-      if (view) view.userData.kick = 1;
+      if (e.kind === 'fire') {
+        const h = this.game.haunts.find((x) => x?.id === e.haunt);
+        if (!h) continue;
+        const slot = this.game.map.slots[h.slot]!;
+        this.pulse(slot.x, slot.z, h.def.type, h.def.area ? h.def.range : 0.8);
+        const view = this.hauntViews.get(h.id);
+        if (view) view.userData.kick = 1;
+      } else if (e.kind === 'scare') {
+        const view = this.visitorViews.get(e.visitor);
+        if (!view) continue;
+        // schwache Treffer (abgebrüht) blitzen kaum, starke kräftig
+        view.hit = e.reaction === 2 ? 1 : e.reaction === 1 ? 0.7 : 0.35;
+        view.hitColor.set(SCARE_COLORS[e.type]);
+      } else if (e.kind === 'flee') {
+        const view = this.visitorViews.get(e.visitor);
+        if (view) view.jump = 1;
+      } else if (e.kind === 'build') {
+        const slot = this.game.map.slots[e.slot]!;
+        this.pulse(slot.x, slot.z, null, 1.2);
+      } else if (e.kind === 'heart') {
+        this.heartFlash = 1;
+      }
     }
   }
 
@@ -542,17 +576,30 @@ export class ManorView {
         view = this.createHauntView(h);
         this.hauntViews.set(h.id, view);
       }
+      // Aufpoppen beim Aufstellen, danach Ausschlag beim Auslösen
+      const spawn = Math.min(1, ((view.userData.spawn as number) ?? 1) + dt / 0.35);
+      view.userData.spawn = spawn;
+      const base = easeOutBack(spawn);
       const kick = (view.userData.kick as number | undefined) ?? 0;
-      if (kick > 0) {
-        view.userData.kick = Math.max(0, kick - dt * 4);
-        const s = 1 + Math.sin(kick * Math.PI) * 0.18;
-        view.scale.set(s, 1 / s, s);
-      }
+      if (kick > 0) view.userData.kick = Math.max(0, kick - dt * 4);
+      const s = 1 + Math.sin(kick * Math.PI) * 0.18;
+      view.scale.set(base * s, base / s, base * s);
     }
     for (const [id, view] of this.hauntViews) {
       if (!alive.has(id)) {
-        this.scene.remove(view);
+        this.dying.push({ view, age: 0 });
         this.hauntViews.delete(id);
+      }
+    }
+    // Abgebautes schrumpft weg statt zu verschwinden
+    for (let i = this.dying.length - 1; i >= 0; i--) {
+      const d = this.dying[i]!;
+      d.age += dt;
+      const t = Math.min(1, d.age / 0.25);
+      d.view.scale.set(1 - t, (1 - t) * (1 + t * 0.4), 1 - t);
+      if (t >= 1) {
+        this.scene.remove(d.view);
+        this.dying.splice(i, 1);
       }
     }
 
@@ -589,7 +636,8 @@ export class ManorView {
       }
     }
 
-    this.heartLight.intensity = 4 + Math.sin(this.time * 2.2) * 1.2;
+    this.heartFlash = Math.max(0, this.heartFlash - dt * 2.5);
+    this.heartLight.intensity = 4 + Math.sin(this.time * 2.2) * 1.2 + this.heartFlash * 14;
     for (const o of this.floating) o.position.y = 0.25 + Math.sin(this.time * 1.3) * 0.1;
   }
 
@@ -609,7 +657,10 @@ export class ManorView {
 
     view.phase += dt * (v.state === 'fleeing' ? 18 : 9) * def.speed;
     const walking = v.state === 'walking' || v.state === 'fleeing';
-    view.root.position.set(v.x, walking ? Math.abs(Math.sin(view.phase)) * 0.05 : 0, v.z);
+    // Schreck-Sprung: Figur hüpft hoch, bevor sie wegrennt
+    view.jump = Math.max(0, view.jump - dt * 3);
+    const hop = Math.sin(view.jump * Math.PI) * 0.45;
+    view.root.position.set(v.x, (walking ? Math.abs(Math.sin(view.phase)) * 0.05 : 0) + hop, v.z);
 
     if (v.state === 'fascinated') {
       view.material.color.setRGB(1, 0.85, 0.95);
@@ -619,6 +670,16 @@ export class ManorView {
     } else {
       view.material.color.setRGB(1, 1, 1);
     }
+    // Treffer: kurz in der Farbe der Schreckensart aufblitzen und zusammenzucken
+    view.hit = Math.max(0, view.hit - dt * 5);
+    if (view.hit > 0) {
+      view.material.color.lerp(view.hitColor, view.hit * 0.8);
+      view.material.color.multiplyScalar(1 + view.hit * 0.8);
+    }
+    const aspect = this.figureAspect.get(def.sprite) || 0.6;
+    const squash = 1 - view.hit * 0.12 + Math.sin(view.jump * Math.PI) * 0.1;
+    if (view.figure.visible)
+      view.figure.scale.set(def.height * aspect * (2 - squash), def.height * squash, 1);
 
     const share = Math.max(0, v.courage / def.courage);
     view.barFg.scale.x = Math.max(0.0001, view.barWidth * share);

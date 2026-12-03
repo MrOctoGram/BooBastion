@@ -8,6 +8,9 @@ import { ManorView } from './render/manorView';
 import { GameUi } from './ui/gameUi';
 import { setupHud } from './ui/hud';
 import { Tooltips } from './ui/tooltip';
+import { createSettings } from './settings';
+import { Feel } from './feel/feel';
+import { Vector3 } from 'three';
 import { registerServiceWorker } from './pwa';
 import { RoundStats } from './game/roundStats';
 import { deviceLabel, rememberRound, reportText } from './ui/report';
@@ -17,7 +20,8 @@ const STEP = 1 / 30;
 
 const i18n = createI18n();
 i18n.apply();
-setupHud(i18n, __APP_VERSION__);
+const settings = createSettings();
+setupHud(i18n, settings, __APP_VERSION__);
 new Tooltips(i18n);
 registerServiceWorker();
 
@@ -53,6 +57,15 @@ function start(container: HTMLElement): void {
   let view = new ManorView(game, import.meta.env.BASE_URL);
   let speed = 1;
   let paused = false;
+  const feel = new Feel('vibrate' in navigator ? (p) => navigator.vibrate(p) : null);
+  const applySettings = () => {
+    feel.shakeEnabled = settings.get().shake;
+    feel.vibrationEnabled = settings.get().vibration;
+  };
+  applySettings();
+  settings.onChange(applySettings);
+  const camRight = new Vector3();
+  const camUp = new Vector3();
   const newStats = (g: Game) =>
     new RoundStats(g, { version: __APP_VERSION__, device: deviceLabel() }, performance.now());
   let stats = newStats(game);
@@ -114,7 +127,8 @@ function start(container: HTMLElement): void {
     const now = performance.now();
     const dt = Math.min((now - last) / 1000, 0.1);
     last = now;
-    if (!paused) acc += dt * speed;
+    feel.update(paused ? 0 : dt);
+    if (!paused) acc += dt * speed * feel.timeScale;
     const phaseBefore = game.phase;
     while (acc >= STEP) {
       game.step(STEP);
@@ -129,13 +143,28 @@ function start(container: HTMLElement): void {
       }
     }
     view.handleEvents(events);
+    if (stressCount === 0) feel.handle(events);
     ui.handleEvents(events, (id) => {
       const v = game.visitors.find((x) => x.id === id);
       return v ? view.project(v.x, v.def.height + 0.5, v.z, iso.camera, size.w, size.h) : null;
     });
-    view.update(paused ? 0 : dt * speed);
+    view.update(paused ? 0 : dt * speed * feel.timeScale);
     ui.update();
-    renderer.render(view.scene, iso.camera);
+    // Bildschirmwackeln: Kamera kurz versetzen, nach dem Zeichnen zurück
+    const shake = feel.shakeOffset();
+    const cam = iso.camera;
+    const shaking = shake.x !== 0 || shake.y !== 0;
+    if (shaking) {
+      camRight.setFromMatrixColumn(cam.matrixWorld, 0).multiplyScalar(shake.x / cam.zoom);
+      camUp.setFromMatrixColumn(cam.matrixWorld, 1).multiplyScalar(shake.y / cam.zoom);
+      cam.position.add(camRight).add(camUp);
+      cam.updateMatrixWorld();
+    }
+    renderer.render(view.scene, cam);
+    if (shaking) {
+      cam.position.sub(camRight).sub(camUp);
+      cam.updateMatrixWorld();
+    }
 
     if (showFps) {
       frames++;
