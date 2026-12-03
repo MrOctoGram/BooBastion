@@ -22,11 +22,11 @@ Gemeinsamer Stilteil:
 
 | Asset | Prompt-Name in `erzeugen.py` | Seed | Nachbearbeitung |
 |---|---|---|---|
-| Raum | `raum` | 11 | Rand und Wasserzeichen abgeschnitten, auf 1600 px hochskaliert |
-| Maklerin | `maklerin3` | 33 | linke Hälfte, freigestellt |
-| Geisterjäger | `jaeger2` | 22 | freigestellt |
+| Raum | `raum4` | 42 | Rand und Wasserzeichen abgeschnitten, auf 1600 px hochskaliert |
+| Maklerin | `maklerin4` | 44 | links 17 % abgeschnitten, freigestellt |
+| Geisterjäger | `jaeger4` | 42 | unten 7 % abgeschnitten, freigestellt |
 | Geist | `geist3` | 34 | freigestellt, aufgehellt, Saum 30 % |
-| Kandelaber | `kandelaber2` | 22 | freigestellt |
+| Kandelaber | `kandelaber4` | 41 | freigestellt, Signatur unten abgeschnitten |
 | Porträt | `portraet2` | 21 | ovale Maske mit Rahmen |
 
 ## Grenzen der kostenlosen Online-Erzeugung
@@ -50,3 +50,15 @@ Kostenlos und deutlich besser: ComfyUI oder Forge mit SDXL (läuft flüssig mit 
 Stufe 1 (jetzt): Bild auf feinem Gitter, Knochen für Hüfte, Hals und Beine verformen es weich (`RIG` in `index.html`). Je Figur stehen Hüfthöhe, Halshöhe und Beinmitte in `rigs`.
 
 Stufe 2 (mit lokal erzeugten SDXL-Assets): Figuren aus Einzelteilen. Vorgabe dafür steht im Entwicklungsplan unter Grafikstil → „Asset-Vorgabe für Figuren aus Einzelteilen“: Grundpose Dreiviertel nach rechts, Teile Kopf/Haare/Hals/Oberkörper/Becken/Arme/Beine/Zubehör, 10–15 % Überlappung an Gelenken, Gesichter als Wechselteile (neutral, erschrocken, panisch, verzückt), ca. 1024 px hoch.
+
+## Comic-Richtung (Stand 2026-12-03, 20:20)
+
+Tom will es deutlich comichafter, Darkest Dungeon trifft es gut. Stilteil für Prompts:
+
+> thick black ink outlines, flat cel shading with hard black shadow shapes, exaggerated cartoon proportions, muted desaturated colors with crimson red accents, gothic graphic novel comic style, hand drawn, no blood
+
+Im Code verstärkt die Farbkorrektur den Look: Helligkeit in wenige Stufen (flächige Schatten) und Tuschekonturen aus Kanten.
+
+## Ansicht
+
+Vergleich Querschnitt vs. isometrisch: `ansicht-vergleich.jpg`. Empfehlung: Querschnitt (Seitenansicht).
