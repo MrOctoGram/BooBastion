@@ -48,6 +48,18 @@ export interface RoundReport {
   waves: WaveStats[];
   /** Gerät: Touch oder Maus, Bildschirmgröße */
   device: string;
+  /** Leistung während der Wellen, falls gemessen */
+  perf?: RoundPerf;
+}
+
+export interface RoundPerf {
+  fpsAvg: number;
+  /** Bildrate der schlechtesten Sekunde */
+  fpsLow: number;
+  /** Millisekunden bis zum ersten Bild */
+  loadMs: number;
+  /** schlechteste Qualitätsstufe, auf die das Spiel heruntergehen musste (0 = volle Qualität) */
+  quality: number;
 }
 
 export class RoundStats {
@@ -162,7 +174,7 @@ export class RoundStats {
     return this.finished !== null;
   }
 
-  report(now: number): RoundReport {
+  report(now: number, perf?: RoundPerf): RoundReport {
     const g = this.game;
     const end = this.endReal ?? now;
     return {
@@ -187,6 +199,7 @@ export class RoundStats {
       maxChain: this.maxChain,
       waves: this.waves.map((w) => ({ ...w, breakthroughs: { ...w.breakthroughs } })),
       device: this.meta.device,
+      perf,
     };
   }
 }
@@ -231,6 +244,9 @@ export function compactLine(r: RoundReport): string {
     `verk${r.sold}`,
     built ? `spuk:${built}` : 'spuk:-',
     breaks ? `durch:${breaks}` : 'durch:-',
+    r.perf
+      ? `fps${r.perf.fpsAvg}/${r.perf.fpsLow} q${r.perf.quality} lade${(r.perf.loadMs / 1000).toFixed(1)}s`
+      : 'fps-',
     r.device,
   ].join(' | ');
 }

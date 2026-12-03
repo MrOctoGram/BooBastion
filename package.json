@@ -12,7 +12,8 @@
     "format": "prettier --write . && eslint . --fix",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "budget": "node scripts/budget-pruefen.mjs"
   },
   "engines": {
     "node": ">=22"

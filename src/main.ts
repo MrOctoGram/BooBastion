@@ -14,6 +14,7 @@ import { AudioEngine } from './audio/audio';
 import { VISITORS } from './game/content';
 import { EMPTY_MEMORY, Tutorial, type CoachTarget, type TutorialMemory } from './game/tutorial';
 import { Coach } from './ui/coach';
+import { FrameMeter, QualityGovernor } from './engine/quality';
 import { applyAccess, reducedMotion } from './ui/access';
 import { Vector3 } from 'three';
 import { registerServiceWorker } from './pwa';
@@ -52,7 +53,10 @@ registerServiceWorker();
 
 const params = new URLSearchParams(location.search);
 const stressCount = Number(params.get('stress') ?? 0);
-const showFps = params.has('fps') || stressCount > 0;
+const showFps = params.has('fps') || params.has('perf') || stressCount > 0;
+
+/** Bildzeiten der laufenden Runde (für den Testbericht) */
+let roundMeter = new FrameMeter();
 
 const container = document.getElementById('game');
 if (!container) throw new Error('#game fehlt in index.html');
@@ -84,6 +88,7 @@ function start(container: HTMLElement): void {
   let paused = false;
   const feel = new Feel('vibrate' in navigator ? (p) => navigator.vibrate(p) : null);
   const audio = new AudioEngine();
+  let markShadows = () => undefined as void;
   let palette = settings.get().palette;
   const applySettings = () => {
     const s = settings.get();
@@ -92,6 +97,7 @@ function start(container: HTMLElement): void {
       palette = s.palette;
       applyAccess(s);
       view = new ManorView(game, import.meta.env.BASE_URL);
+      markShadows();
     }
     applyAccess(s);
     feel.shakeEnabled = s.shake && !reducedMotion(s);
@@ -129,10 +135,12 @@ function start(container: HTMLElement): void {
     onRestart: () => {
       game = newGame();
       stats = newStats(game);
+      roundMeter = new FrameMeter();
       tutorial = newTutorial(game);
       coach.hideTip();
       lastReport = '';
       view = new ManorView(game, import.meta.env.BASE_URL);
+      markShadows();
       ui.setGame(game);
     },
     getReportText: () => lastReport,
@@ -180,15 +188,36 @@ function start(container: HTMLElement): void {
 
   const fpsEl = document.getElementById('fps')!;
   fpsEl.hidden = !showFps;
-  let frames = 0;
   let fpsTime = 0;
+
+  // Leistung: Bildzeiten messen, bei Bedarf Auflösung senken (docs/technik/leistungsbudget.md)
+  const liveMeter = new FrameMeter();
+  roundMeter = new FrameMeter();
+  const governor = new QualityGovernor(window.devicePixelRatio);
+  renderer.setPixelRatio(governor.pixelRatio);
+  // Schatten nur neu zeichnen, wenn sich etwas Festes ändert (Bauen, Abbauen)
+  renderer.shadowMap.autoUpdate = false;
+  let shadowDirtyUntil = performance.now() + 1000;
+  markShadows = () => void (shadowDirtyUntil = performance.now() + 600);
+  let loadMs = 0;
+  let lastRender = 0;
 
   let last = performance.now();
   let acc = 0;
   renderer.setAnimationLoop(() => {
     const now = performance.now();
-    const dt = Math.min((now - last) / 1000, 0.1);
+    const realDt = (now - last) / 1000;
+    const dt = Math.min(realDt, 0.1);
     last = now;
+    if (loadMs === 0) loadMs = now;
+    if (!paused && !document.hidden) {
+      liveMeter.add(realDt);
+      if (game.phase === 'wave') roundMeter.add(realDt);
+      if (governor.update(realDt)) {
+        renderer.setPixelRatio(governor.pixelRatio);
+        renderer.setSize(size.w, size.h, false);
+      }
+    }
     feel.update(paused ? 0 : dt);
     const gameSpeed = settings.get().gameSpeed;
     if (!paused) acc += dt * speed * gameSpeed * feel.timeScale;
@@ -201,11 +230,17 @@ function start(container: HTMLElement): void {
     if (stressCount === 0 && !stats.isFinished) {
       stats.record(events, now, speed, phaseBefore, paused);
       if (stats.isFinished) {
-        const report = stats.report(now);
+        const report = stats.report(now, {
+          fpsAvg: Math.round(roundMeter.avgFps),
+          fpsLow: Math.round(roundMeter.worstSecondFps),
+          loadMs: Math.round(loadMs),
+          quality: governor.worstLevel,
+        });
         lastReport = reportText(report, i18n, rememberRound(report));
       }
     }
     view.handleEvents(events);
+    if (events.some((e) => e.kind === 'build' || e.kind === 'sell')) shadowDirtyUntil = now + 600;
     if (stressCount === 0) {
       feel.handle(events);
       audio.handle(events);
@@ -241,18 +276,30 @@ function start(container: HTMLElement): void {
       cam.position.add(camRight).add(camUp);
       cam.updateMatrixWorld();
     }
-    renderer.render(view.scene, cam);
+    // In der Pause genügen 10 Bilder pro Sekunde: spart Akku
+    if (!paused || shaking || now - lastRender > 100) {
+      renderer.shadowMap.needsUpdate = now < shadowDirtyUntil;
+      renderer.render(view.scene, cam);
+      lastRender = now;
+    }
     if (shaking) {
       cam.position.sub(camRight).sub(camUp);
       cam.updateMatrixWorld();
     }
 
     if (showFps) {
-      frames++;
       fpsTime += dt;
       if (fpsTime >= 0.5) {
-        fpsEl.textContent = `${Math.round(frames / fpsTime)} fps · ${game.visitors.length}`;
-        frames = 0;
+        const info = renderer.info.render;
+        fpsEl.textContent = [
+          `${Math.round(liveMeter.recentFps)} fps`,
+          `p95 ${liveMeter.p95Ms.toFixed(1)} ms`,
+          `${info.calls} DC`,
+          `${Math.round(info.triangles / 1000)}k △`,
+          `Q${governor.level} (${governor.pixelRatio}×)`,
+          `${game.visitors.length} B`,
+          `Start ${(loadMs / 1000).toFixed(1)} s`,
+        ].join(' · ');
         fpsTime = 0;
       }
     }
