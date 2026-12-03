@@ -14,6 +14,7 @@ import { AudioEngine } from './audio/audio';
 import { VISITORS } from './game/content';
 import { EMPTY_MEMORY, Tutorial, type CoachTarget, type TutorialMemory } from './game/tutorial';
 import { Coach } from './ui/coach';
+import { applyAccess, reducedMotion } from './ui/access';
 import { Vector3 } from 'three';
 import { registerServiceWorker } from './pwa';
 import { RoundStats } from './game/roundStats';
@@ -25,6 +26,7 @@ const STEP = 1 / 30;
 const i18n = createI18n();
 i18n.apply();
 const settings = createSettings();
+applyAccess(settings.get());
 
 // Einführung: was dieses Gerät schon gesehen hat
 const TUTORIAL_KEY = 'boobastion.tutorial.v1';
@@ -82,14 +84,23 @@ function start(container: HTMLElement): void {
   let paused = false;
   const feel = new Feel('vibrate' in navigator ? (p) => navigator.vibrate(p) : null);
   const audio = new AudioEngine();
+  let palette = settings.get().palette;
   const applySettings = () => {
     const s = settings.get();
-    feel.shakeEnabled = s.shake;
+    if (s.palette !== palette) {
+      // Farben stecken in Texturen und Materialien: Grafik mit neuer Palette neu aufbauen
+      palette = s.palette;
+      applyAccess(s);
+      view = new ManorView(game, import.meta.env.BASE_URL);
+    }
+    applyAccess(s);
+    feel.shakeEnabled = s.shake && !reducedMotion(s);
     feel.vibrationEnabled = s.vibration;
     audio.setVolumes({ master: s.volMaster, sfx: s.volSfx, ambience: s.volAmbience });
   };
   applySettings();
   settings.onChange(applySettings);
+  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', applySettings);
   const sprites = Object.fromEntries(VISITORS.map((v) => [v.id, v.sprite]));
   const newTutorial = (g: Game) => new Tutorial(g, loadTutorial(), settings.get().tips, sprites);
   let tutorial = newTutorial(game);
@@ -179,7 +190,8 @@ function start(container: HTMLElement): void {
     const dt = Math.min((now - last) / 1000, 0.1);
     last = now;
     feel.update(paused ? 0 : dt);
-    if (!paused) acc += dt * speed * feel.timeScale;
+    const gameSpeed = settings.get().gameSpeed;
+    if (!paused) acc += dt * speed * gameSpeed * feel.timeScale;
     const phaseBefore = game.phase;
     while (acc >= STEP) {
       game.step(STEP);
@@ -217,7 +229,7 @@ function start(container: HTMLElement): void {
       const v = game.visitors.find((x) => x.id === id);
       return v ? view.project(v.x, v.def.height + 0.5, v.z, iso.camera, size.w, size.h) : null;
     });
-    view.update(paused ? 0 : dt * speed * feel.timeScale);
+    view.update(paused ? 0 : dt * speed * gameSpeed * feel.timeScale);
     ui.update();
     // Bildschirmwackeln: Kamera kurz versetzen, nach dem Zeichnen zurück
     const shake = feel.shakeOffset();

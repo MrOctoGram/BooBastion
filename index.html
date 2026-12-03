@@ -105,11 +105,47 @@
     >
       <div class="panel center pause-panel">
         <h2 id="pause-title" data-i18n="pause.title">Pause</h2>
-        <div class="settings">
+        <div id="pause-tabs" class="seg tabs" role="tablist">
+          <button
+            type="button"
+            class="btn"
+            role="tab"
+            data-tab="general"
+            data-i18n="settings.tabGeneral"
+          ></button>
+          <button
+            type="button"
+            class="btn"
+            role="tab"
+            data-tab="sound"
+            data-i18n="settings.tabSound"
+          ></button>
+          <button
+            type="button"
+            class="btn"
+            role="tab"
+            data-tab="access"
+            data-i18n="settings.tabAccess"
+          ></button>
+        </div>
+        <div class="settings" data-tab="general" role="tabpanel">
           <div class="setting">
             <span data-i18n="settings.language"></span>
             <div id="set-lang" class="seg" role="group"></div>
           </div>
+          <div class="setting">
+            <span data-i18n="settings.tips"></span>
+            <span class="setting-pair">
+              <button id="set-resetTips" type="button" class="btn btn-ghost"></button>
+              <button id="set-tips" type="button" class="btn toggle" role="switch"></button>
+            </span>
+          </div>
+          <div id="row-fullscreen" class="setting" hidden>
+            <span data-i18n="hud.fullscreen"></span>
+            <button id="btn-fullscreen" type="button" class="btn toggle" role="switch"></button>
+          </div>
+        </div>
+        <div class="settings" data-tab="sound" role="tabpanel" hidden>
           <div class="setting">
             <label for="set-volMaster" data-i18n="settings.volMaster"></label>
             <input id="set-volMaster" class="slider" type="range" min="0" max="100" step="5" />
@@ -122,6 +158,24 @@
             <label for="set-volAmbience" data-i18n="settings.volAmbience"></label>
             <input id="set-volAmbience" class="slider" type="range" min="0" max="100" step="5" />
           </div>
+        </div>
+        <div class="settings" data-tab="access" role="tabpanel" hidden>
+          <div class="setting">
+            <span data-i18n="settings.textSize"></span>
+            <div id="set-textSize" class="seg" role="group"></div>
+          </div>
+          <div class="setting">
+            <span data-i18n="settings.palette"></span>
+            <div id="set-palette" class="seg" role="group"></div>
+          </div>
+          <div class="setting">
+            <span data-i18n="settings.gameSpeed"></span>
+            <div id="set-gameSpeed" class="seg" role="group"></div>
+          </div>
+          <div class="setting">
+            <span data-i18n="settings.motion"></span>
+            <div id="set-motion" class="seg" role="group"></div>
+          </div>
           <div id="row-shake" class="setting">
             <span data-i18n="settings.shake"></span>
             <button id="set-shake" type="button" class="btn toggle" role="switch"></button>
@@ -129,17 +183,6 @@
           <div id="row-vibration" class="setting" hidden>
             <span data-i18n="settings.vibration"></span>
             <button id="set-vibration" type="button" class="btn toggle" role="switch"></button>
-          </div>
-          <div class="setting">
-            <span data-i18n="settings.tips"></span>
-            <span class="setting-pair">
-              <button id="set-resetTips" type="button" class="btn btn-ghost"></button>
-              <button id="set-tips" type="button" class="btn toggle" role="switch"></button>
-            </span>
-          </div>
-          <div id="row-fullscreen" class="setting" hidden>
-            <span data-i18n="hud.fullscreen"></span>
-            <button id="btn-fullscreen" type="button" class="btn toggle" role="switch"></button>
           </div>
         </div>
         <div class="pause-actions">

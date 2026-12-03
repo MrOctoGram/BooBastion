@@ -280,6 +280,20 @@ body {
   margin-top: var(--sp-3);
 }
 
+.tabs {
+  display: flex;
+  width: 100%;
+  margin-top: var(--sp-2);
+}
+
+.tabs .btn {
+  flex: 1;
+}
+
+.settings[hidden] {
+  display: none;
+}
+
 /* Einstellungen zweispaltig, wenn Platz ist: auf dem Handy quer passt dann alles ohne Scrollen */
 .settings {
   display: grid;
@@ -497,15 +511,6 @@ body {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .rotate-icon {
-    animation: none;
-  }
-  .float {
-    animation-duration: 0.01s;
-  }
-}
-
 /* ---------- Game Feel: Rand-Aufblitzen, Banner, Chips ---------- */
 .vignette {
   position: fixed;
@@ -618,16 +623,28 @@ body {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .banner.show {
-    animation: fade-in-out 1.2s forwards;
-  }
-  .chip.bump,
-  .chip.hurt {
-    animation: none;
-  }
-  .float {
-    animation: rise 0.01s forwards;
+/* Weniger Bewegung: gesetzt von src/ui/access.ts (Einstellung oder Betriebssystem) */
+[data-motion='reduced'] .banner.show {
+  animation: fade-in-out 1.2s forwards;
+}
+
+[data-motion='reduced'] .chip.bump,
+[data-motion='reduced'] .chip.hurt,
+[data-motion='reduced'] .rotate-icon,
+[data-motion='reduced'] .coach,
+[data-motion='reduced'] .coach-target,
+[data-motion='reduced'] .panel,
+[data-motion='reduced'] .sheet {
+  animation: none;
+}
+
+[data-motion='reduced'] .float {
+  animation: fade-out 0.9s forwards;
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
   }
 }
 
@@ -776,11 +793,4 @@ body {
   border-radius: 50%;
   background: var(--c-focus);
   box-shadow: 0 0 6px var(--c-focus);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .coach,
-  .coach-target {
-    animation: none;
-  }
 }

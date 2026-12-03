@@ -1,4 +1,4 @@
-import { dictionaries, locales, type I18n } from '../i18n';
+import { dictionaries, locales, type I18n, type MessageKey } from '../i18n';
 import type { Settings, SettingsStore } from '../settings';
 
 /** Einstellungen im Pausenmenü: Sprache, Vollbild und Versionsanzeige. */
@@ -39,6 +39,70 @@ export function setupHud(
     const input = document.getElementById(`set-${key}`) as HTMLInputElement;
     input.addEventListener('input', () => settings.set(key, Number(input.value) / 100));
   }
+  // Auswahl-Einstellungen als Segment-Knöpfe: [Wert, Beschriftung (Schlüssel oder fester Text)]
+  const segs: [keyof Settings, [string | number, string][]][] = [
+    [
+      'textSize',
+      [
+        [0.9, 'A−'],
+        [1, 'A'],
+        [1.15, 'A+'],
+        [1.3, 'A++'],
+      ],
+    ],
+    [
+      'palette',
+      [
+        ['normal', 'settings.paletteNormal'],
+        ['cvd', 'settings.paletteCvd'],
+      ],
+    ],
+    [
+      'gameSpeed',
+      [
+        [0.7, 'settings.speedSlow'],
+        [1, 'settings.speedNormal'],
+      ],
+    ],
+    [
+      'motion',
+      [
+        ['auto', 'settings.motionAuto'],
+        ['reduced', 'settings.motionReduced'],
+        ['full', 'settings.motionFull'],
+      ],
+    ],
+  ];
+  for (const [key, options] of segs) {
+    const group = document.getElementById(`set-${key}`)!;
+    group.innerHTML = options
+      .map(
+        ([value], i) =>
+          `<button type="button" class="btn" data-index="${i}" data-value="${value}"></button>`,
+      )
+      .join('');
+    group.querySelectorAll<HTMLButtonElement>('button').forEach((b) =>
+      b.addEventListener('click', () => {
+        const [value] = options[Number(b.dataset.index)]!;
+        settings.set(key, value as never);
+      }),
+    );
+  }
+  const label = (text: string) => (text.includes('.') ? i18n.t(text as MessageKey) : text);
+
+  // Reiter im Pausenmenü
+  const tabs = document.querySelectorAll<HTMLButtonElement>('#pause-tabs [data-tab]');
+  const panels = document.querySelectorAll<HTMLElement>('#pause .settings[data-tab]');
+  const showTab = (name: string) => {
+    tabs.forEach((t) => {
+      t.setAttribute('aria-selected', String(t.dataset.tab === name));
+      t.setAttribute('aria-pressed', String(t.dataset.tab === name));
+    });
+    panels.forEach((p) => (p.hidden = p.dataset.tab !== name));
+  };
+  tabs.forEach((t) => t.addEventListener('click', () => showTab(t.dataset.tab!)));
+  showTab('general');
+
   // Vibration gibt es z. B. auf dem iPhone nicht: dann Zeile ausblenden
   document.getElementById('row-vibration')!.hidden = !('vibrate' in navigator);
 
@@ -56,6 +120,14 @@ export function setupHud(
       input.setAttribute('aria-valuetext', `${pct} %`);
     }
     for (const [key, id] of toggles) setToggle(document.getElementById(id)!, !!settings.get()[key]);
+    for (const [key, options] of segs) {
+      const group = document.getElementById(`set-${key}`)!;
+      group.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
+        const [value, text] = options[Number(b.dataset.index)]!;
+        b.textContent = label(text);
+        b.setAttribute('aria-pressed', String(settings.get()[key] === value));
+      });
+    }
     langGroup.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
       b.setAttribute('aria-pressed', String(b.dataset.locale === i18n.locale));
     });

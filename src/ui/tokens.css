@@ -88,15 +88,7 @@
   color-scheme: dark;
 }
 
-/* Weniger Bewegung: alle Übergänge fast sofort */
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --dur-fast: 1ms;
-    --dur-med: 1ms;
-    --dur-slow: 1ms;
-  }
-}
-
+/* Weniger Bewegung: alle Übergänge fast sofort (Attribut setzt src/ui/access.ts) */
 :root[data-motion='reduced'] {
   --dur-fast: 1ms;
   --dur-med: 1ms;

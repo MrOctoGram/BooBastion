@@ -124,5 +124,19 @@
   "tut.newVisitor": "Neu: {visitor}",
   "tut.gotIt": "Verstanden",
   "settings.tips": "Hinweise",
-  "settings.resetTips": "Einführung neu"
+  "settings.resetTips": "Einführung neu",
+  "settings.tabGeneral": "Allgemein",
+  "settings.tabSound": "Ton",
+  "settings.tabAccess": "Zugänglichkeit",
+  "settings.textSize": "Textgröße",
+  "settings.palette": "Farben",
+  "settings.paletteNormal": "Standard",
+  "settings.paletteCvd": "Farbenblind",
+  "settings.gameSpeed": "Spieltempo",
+  "settings.speedSlow": "Ruhig",
+  "settings.speedNormal": "Normal",
+  "settings.motion": "Bewegung",
+  "settings.motionAuto": "System",
+  "settings.motionReduced": "Weniger",
+  "settings.motionFull": "Voll"
 }

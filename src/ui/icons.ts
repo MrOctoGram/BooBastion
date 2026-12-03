@@ -24,12 +24,21 @@ export const ICON_PATHS = {
 
 export type IconName = keyof typeof ICON_PATHS;
 
-export const SCARE_COLORS: Record<ScareType, string> = {
-  dark: '#9b6cff',
-  loud: '#f0c93c',
-  creepy: '#4fb0ff',
-  shock: '#ff3b4a',
-};
+/** Farbpaletten der Schreckensarten. Die Form des Symbols unterscheidet sie immer zusätzlich. */
+export const PALETTES = {
+  normal: { dark: '#9b6cff', loud: '#f0c93c', creepy: '#4fb0ff', shock: '#ff3b4a' },
+  // Okabe-Ito-Farben: auch bei Rot-Grün- und Blau-Gelb-Schwäche unterscheidbar
+  cvd: { dark: '#cc79a7', loud: '#f0e442', creepy: '#56b4e9', shock: '#d55e00' },
+} as const satisfies Record<string, Record<ScareType, string>>;
+
+/** Aktuelle Farben. Wird von `applyPalette` verändert, alle lesen von hier. */
+export const SCARE_COLORS: Record<ScareType, string> = { ...PALETTES.normal };
+
+export function applyPalette(name: keyof typeof PALETTES): void {
+  Object.assign(SCARE_COLORS, PALETTES[name]);
+  const root = document.documentElement.style;
+  for (const [type, color] of Object.entries(SCARE_COLORS)) root.setProperty(`--c-${type}`, color);
+}
 
 export function iconSvg(name: IconName, color = 'currentColor', size = 18): string {
   return `<svg class="icon" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true"><path fill="${color}" d="${ICON_PATHS[name]}"/></svg>`;
