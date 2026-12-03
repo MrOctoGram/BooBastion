@@ -1,0 +1,41 @@
+{
+  "id": "herrenhaus-1",
+  "map": "herrenhaus",
+  "startShivers": 150,
+  "houseHealth": 20,
+  "waveBonus": 25,
+  "waves": [
+    [{ "visitor": "kids", "count": 6, "interval": 1.6, "delay": 0 }],
+    [
+      { "visitor": "kids", "count": 4, "interval": 1.4, "delay": 0 },
+      { "visitor": "agent", "count": 2, "interval": 3, "delay": 4 }
+    ],
+    [
+      { "visitor": "agent", "count": 3, "interval": 2.5, "delay": 0 },
+      { "visitor": "kids", "count": 5, "interval": 1, "delay": 5 }
+    ],
+    [
+      { "visitor": "handyman", "count": 2, "interval": 4, "delay": 0 },
+      { "visitor": "kids", "count": 5, "interval": 1.2, "delay": 2 }
+    ],
+    [
+      { "visitor": "influencer", "count": 4, "interval": 2, "delay": 0 },
+      { "visitor": "agent", "count": 2, "interval": 2.5, "delay": 6 }
+    ],
+    [
+      { "visitor": "handyman", "count": 3, "interval": 3, "delay": 0 },
+      { "visitor": "influencer", "count": 4, "interval": 1.8, "delay": 3 }
+    ],
+    [
+      { "visitor": "kids", "count": 8, "interval": 0.8, "delay": 0 },
+      { "visitor": "agent", "count": 3, "interval": 2, "delay": 3 },
+      { "visitor": "handyman", "count": 2, "interval": 3, "delay": 8 }
+    ],
+    [
+      { "visitor": "handyman", "count": 4, "interval": 2.5, "delay": 0 },
+      { "visitor": "influencer", "count": 5, "interval": 1.5, "delay": 2 },
+      { "visitor": "agent", "count": 4, "interval": 1.8, "delay": 6 },
+      { "visitor": "kids", "count": 8, "interval": 0.7, "delay": 10 }
+    ]
+  ]
+}

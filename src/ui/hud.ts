@@ -9,6 +9,7 @@ export function setupHud(i18n: I18n, version: string): void {
   });
 
   const renderVersion = () => {
+    if (langButton) langButton.textContent = i18n.t('hud.language');
     const el = document.getElementById('version');
     if (el) el.textContent = i18n.t('hud.version', { version });
   };

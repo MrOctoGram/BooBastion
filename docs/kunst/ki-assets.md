@@ -29,6 +29,16 @@ Gemeinsamer Stilteil:
 | Kandelaber   | `kandelaber4`                | 41   | freigestellt, Signatur unten abgeschnitten                     |
 | Porträt      | `portraet2`                  | 21   | ovale Maske mit Rahmen                                         |
 
+## Figuren der Graubox (`public/assets/figuren/`)
+
+| Asset | Prompt-Name in `erzeugen.py` | Seed | Nachbearbeitung |
+| --- | --- | --- | --- |
+| Maklerin (neu, längere Beine) | `makl7` | 24 | `freistellen.py --hell` |
+| Kinder auf Mutprobe | `kids7` | 23 | `freistellen.py --hell` |
+| Handwerker, Influencerin, Geist | aus `prototyp/iso-haus/assets/` | | unverändert übernommen |
+
+Tipp aus der Maklerin: „seen slightly from above“ und „exaggerated proportions“ machen die Beine kurz. Besser „eye level view“ und „adult fashion proportions, long legs“. Bei Frauenfiguren immer eine Rocklänge angeben, sonst werden die Bilder schnell zu freizügig für ein Spiel ab 10.
+
 ## Grenzen der kostenlosen Online-Erzeugung
 
 - Nur ein schwächeres Modell, rund 970 px, gelegentlich ausgelastet.

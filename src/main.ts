@@ -1,40 +1,125 @@
-import { Clock } from 'three';
+import { MISSIONS } from './game/content';
+import { Game } from './game/simulation';
 import { createI18n } from './i18n';
 import { attachCameraControls } from './engine/cameraControls';
 import { IsoCamera } from './engine/isoCamera';
 import { createRenderer, supportsWebGL, watchSize } from './engine/renderer';
-import { createTestScene } from './scenes/testScene';
+import { ManorView } from './render/manorView';
+import { GameUi } from './ui/gameUi';
 import { setupHud } from './ui/hud';
+import { registerServiceWorker } from './pwa';
+
+/** Spiellogik läuft in festen Schritten, unabhängig von der Bildrate. */
+const STEP = 1 / 30;
 
 const i18n = createI18n();
 i18n.apply();
 setupHud(i18n, __APP_VERSION__);
+registerServiceWorker();
+
+const params = new URLSearchParams(location.search);
+const stressCount = Number(params.get('stress') ?? 0);
+const showFps = params.has('fps') || stressCount > 0;
 
 const container = document.getElementById('game');
 if (!container) throw new Error('#game fehlt in index.html');
 
 if (!supportsWebGL()) {
-  const box = document.getElementById('error');
-  if (box) {
-    box.hidden = false;
-    box.querySelector('p')!.textContent = i18n.t('error.webgl');
-  }
+  const box = document.getElementById('error')!;
+  box.hidden = false;
+  box.querySelector('p')!.textContent = i18n.t('error.webgl');
 } else {
-  const renderer = createRenderer(container);
-  const world = createTestScene(import.meta.env.BASE_URL);
-  const iso = new IsoCamera({ view: { width: 11, height: 6.5 } });
-  iso.lookAt(world.focus.x, world.focus.y, world.focus.z);
+  start(container);
+}
 
+function newGame(): Game {
+  const game = new Game(MISSIONS['herrenhaus-1']!);
+  if (stressCount > 0) {
+    // Leistungstest: viele Besucher, Haus kann nicht verlieren
+    game.endless = true;
+    game.houseHealth = 1e9;
+    game.spawnBurst('kids', stressCount);
+  }
+  return game;
+}
+
+function start(container: HTMLElement): void {
+  const renderer = createRenderer(container);
+  let game = newGame();
+  let view = new ManorView(game, import.meta.env.BASE_URL);
+  let speed = 1;
+
+  const iso = new IsoCamera({ view: { width: 22, height: 12 }, minZoom: 0.8, maxZoom: 3 });
+  iso.lookAt(game.map.focus.x, 0, game.map.focus.z);
+  let size = { w: 1, h: 1 };
   watchSize(container, (w, h) => {
+    size = { w, h };
     renderer.setSize(w, h, false);
     iso.setAspect(w / Math.max(1, h));
   });
-  attachCameraControls(renderer.domElement, iso, world.bounds);
 
-  const clock = new Clock();
+  const ui = new GameUi(game, i18n, {
+    onRestart: () => {
+      game = newGame();
+      view = new ManorView(game, import.meta.env.BASE_URL);
+      ui.setGame(game);
+    },
+    onSpeedChange: (s) => (speed = s),
+    onSelectSlot: (slot, range) => view.setSelectedSlot(slot, range),
+  });
+
+  attachCameraControls(
+    renderer.domElement,
+    iso,
+    { minX: 0, maxX: 16, minZ: 2, maxZ: 15 },
+    (cx, cy) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      const ndcX = ((cx - rect.left) / rect.width) * 2 - 1;
+      const ndcY = -((cy - rect.top) / rect.height) * 2 + 1;
+      ui.handleTapOnSlot(view.pickSlot(ndcX, ndcY, iso.camera));
+    },
+  );
+
+  if (stressCount > 0) {
+    document.getElementById('hint')!.textContent = i18n.t('stress.title', { count: stressCount });
+  } else {
+    ui.showBriefing(true);
+  }
+
+  const fpsEl = document.getElementById('fps')!;
+  fpsEl.hidden = !showFps;
+  let frames = 0;
+  let fpsTime = 0;
+
+  let last = performance.now();
+  let acc = 0;
   renderer.setAnimationLoop(() => {
-    const dt = Math.min(clock.getDelta(), 0.1);
-    world.update(dt, clock.elapsedTime);
-    renderer.render(world.scene, iso.camera);
+    const now = performance.now();
+    const dt = Math.min((now - last) / 1000, 0.1);
+    last = now;
+    acc += dt * speed;
+    while (acc >= STEP) {
+      game.step(STEP);
+      acc -= STEP;
+    }
+    const events = game.drainEvents();
+    view.handleEvents(events);
+    ui.handleEvents(events, (id) => {
+      const v = game.visitors.find((x) => x.id === id);
+      return v ? view.project(v.x, v.def.height + 0.5, v.z, iso.camera, size.w, size.h) : null;
+    });
+    view.update(dt);
+    ui.update();
+    renderer.render(view.scene, iso.camera);
+
+    if (showFps) {
+      frames++;
+      fpsTime += dt;
+      if (fpsTime >= 0.5) {
+        fpsEl.textContent = `${Math.round(frames / fpsTime)} fps · ${game.visitors.length}`;
+        frames = 0;
+        fpsTime = 0;
+      }
+    }
   });
 }
