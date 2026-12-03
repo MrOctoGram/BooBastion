@@ -24,9 +24,9 @@
 
     <header class="hud hud-top">
       <div class="stats">
-        <span id="stat-house" class="stat"></span>
-        <span id="stat-shivers" class="stat"></span>
-        <span id="stat-energy" class="stat energy"
+        <span id="stat-house" class="chip" data-tip="tip.house"></span>
+        <span id="stat-shivers" class="chip" data-tip="tip.shivers"></span>
+        <span id="stat-energy" class="chip energy" data-tip="tip.energy"
           ><svg class="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
             <path
               fill="#4fd1c5"
@@ -34,59 +34,109 @@
             /></svg
           ><span class="bar"><span id="energy-fill"></span></span
         ></span>
-        <span id="stat-wave" class="stat"></span>
+        <span id="stat-wave" class="chip"></span>
       </div>
       <div class="hud-buttons">
-        <button id="btn-visitors" type="button" data-i18n="hud.visitors">Besucher</button>
-        <button id="btn-fullscreen" type="button" data-i18n="hud.fullscreen" hidden>
-          Vollbild
+        <button id="btn-visitors" type="button" class="btn" data-tip="tip.visitors">
+          <span id="icon-visitors"></span
+          ><span class="label-wide" data-i18n="hud.visitors">Besucher</span><kbd class="key">B</kbd>
         </button>
         <button
-          id="btn-lang"
+          id="btn-pause"
           type="button"
-          data-i18n="hud.language"
-          data-i18n-aria-label="hud.languageLabel"
-        >
-          EN
-        </button>
+          class="btn btn-icon"
+          data-i18n-aria-label="hud.pause"
+          data-tip="tip.pause"
+        ></button>
       </div>
     </header>
 
     <footer class="hud hud-bottom">
-      <span id="hint" data-i18n="hud.buildHint"></span>
+      <span id="hint" class="hint" data-i18n="hud.buildHint"></span>
       <span class="spacer"></span>
-      <span id="version" class="version"></span>
-      <button id="btn-wave" type="button" class="primary"></button>
+      <button id="btn-speed" type="button" class="btn" data-tip="tip.speed" hidden></button>
+      <button id="btn-wave" type="button" class="btn btn-primary btn-lg"></button>
     </footer>
 
     <div id="toast" class="toast" role="status"></div>
+    <div id="tip" class="tip" role="tooltip"></div>
 
-    <section id="sheet" class="sheet" hidden>
+    <section id="sheet" class="sheet" hidden aria-labelledby="sheet-title">
       <div class="sheet-head">
         <h2 id="sheet-title"></h2>
-        <button id="sheet-close" type="button" class="icon-btn" data-i18n-aria-label="build.close">
+        <span id="sheet-detail" class="sheet-detail" aria-live="polite"></span>
+        <button
+          id="sheet-close"
+          type="button"
+          class="btn btn-icon btn-ghost"
+          data-i18n-aria-label="build.close"
+        >
           ✕
         </button>
       </div>
       <div id="sheet-body"></div>
     </section>
 
-    <div id="briefing" class="overlay dim" hidden>
+    <div
+      id="briefing"
+      class="overlay dim"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="briefing-title"
+    >
       <div class="panel">
         <div id="briefing-body"></div>
-        <button id="briefing-close" type="button" class="primary"></button>
+        <button id="briefing-close" type="button" class="btn btn-primary sticky"></button>
       </div>
     </div>
 
-    <div id="end" class="overlay dim" hidden>
+    <div
+      id="pause"
+      class="overlay dim"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="pause-title"
+    >
+      <div class="panel center">
+        <h2 id="pause-title" data-i18n="pause.title">Pause</h2>
+        <div class="settings">
+          <div class="setting">
+            <span data-i18n="settings.language"></span>
+            <div id="set-lang" class="seg" role="group"></div>
+          </div>
+          <div id="row-fullscreen" class="setting" hidden>
+            <span data-i18n="hud.fullscreen"></span>
+            <button id="btn-fullscreen" type="button" class="btn toggle" role="switch"></button>
+          </div>
+        </div>
+        <div class="pause-actions">
+          <button id="pause-resume" type="button" class="btn btn-primary btn-block"></button>
+          <button id="pause-restart" type="button" class="btn btn-ghost btn-block"></button>
+        </div>
+        <p id="version" class="version"></p>
+      </div>
+    </div>
+
+    <div
+      id="end"
+      class="overlay dim"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="end-title"
+    >
       <div class="panel center">
         <h2 id="end-title"></h2>
         <div id="end-stars" class="stars"></div>
         <p id="end-stats"></p>
-        <button id="end-again" type="button" class="primary"></button>
+        <div class="end-actions">
+          <button id="end-again" type="button" class="btn btn-primary btn-block"></button>
+        </div>
         <div class="report">
           <p class="report-hint" data-i18n="report.hint"></p>
-          <button id="end-report" type="button"></button>
+          <button id="end-report" type="button" class="btn"></button>
           <p id="end-report-status" class="report-status" role="status"></p>
           <textarea id="end-report-text" class="report-text" readonly hidden></textarea>
         </div>

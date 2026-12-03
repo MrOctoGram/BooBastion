@@ -83,10 +83,17 @@ export class RoundStats {
    * Einmal pro Bild aufrufen: mit den Ereignissen seit dem letzten Bild,
    * der aktuellen Echtzeit in Millisekunden und dem Tempo.
    * `phaseBefore` ist die Phase vor diesen Ereignissen (für die Zeitzuordnung).
+   * Pausenzeit zählt weder als Bau- noch als Wellenzeit.
    */
-  record(events: GameEvent[], now: number, speed: number, phaseBefore: Phase): void {
+  record(
+    events: GameEvent[],
+    now: number,
+    speed: number,
+    phaseBefore: Phase,
+    paused = false,
+  ): void {
     if (this.finished) return;
-    const dt = Math.max(0, (now - this.lastReal) / 1000);
+    const dt = paused ? 0 : Math.max(0, (now - this.lastReal) / 1000);
     this.lastReal = now;
     if (phaseBefore === 'build') this.buildSeconds += dt;
     if (phaseBefore === 'wave') {

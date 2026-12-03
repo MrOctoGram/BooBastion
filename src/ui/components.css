@@ -1,0 +1,409 @@
+/*
+ * UI-Bausteine. Jeder Knopf, jede Karte, jedes Panel im Spiel besteht aus diesen
+ * Klassen. Neue Bildschirme setzen sich daraus zusammen, statt eigene Stile zu erfinden.
+ * Übersicht und Regeln: docs/ux/leitfaden.md
+ */
+
+/* ---------- Knopf ---------- */
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: var(--sp-2) var(--sp-4);
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius-md);
+  background: var(--c-surface-2);
+  color: var(--c-ink);
+  font: inherit;
+  font-size: var(--fs-md);
+  letter-spacing: 0.03em;
+  line-height: 1.1;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    background-color var(--dur-med),
+    border-color var(--dur-med),
+    opacity var(--dur-med);
+}
+
+@media (hover: hover) {
+  .btn:hover:not(:disabled) {
+    background: var(--c-surface-3);
+    border-color: var(--c-accent-hi);
+  }
+}
+
+/* Gedrückt: sichtbar einsinken, auch auf Touch */
+.btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.btn:focus-visible,
+.card:focus-visible {
+  outline: 2px solid var(--c-focus);
+  outline-offset: 2px;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn[hidden] {
+  display: none;
+}
+
+.btn-primary {
+  border-color: var(--c-accent-hi);
+  background: var(--c-accent);
+  color: #fff;
+  font-weight: 700;
+}
+
+@media (hover: hover) {
+  .btn-primary:hover:not(:disabled) {
+    background: #b81c34;
+  }
+}
+
+.btn-ghost {
+  background: transparent;
+}
+
+.btn-danger {
+  border-color: var(--c-danger);
+}
+
+.btn-lg {
+  min-height: 52px;
+  min-width: 150px;
+  font-size: var(--fs-lg);
+}
+
+.btn-block {
+  width: 100%;
+}
+
+.btn-icon {
+  padding: var(--sp-2);
+}
+
+.btn-icon .icon {
+  width: 22px;
+  height: 22px;
+}
+
+/* Tastenkürzel nur am PC zeigen */
+.key {
+  display: none;
+  min-width: 18px;
+  padding: 0 4px;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  font: var(--fs-xs) / 16px var(--font-mono);
+  opacity: 0.6;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .key {
+    display: inline-block;
+  }
+}
+
+/* ---------- Anzeige-Chip (Werte oben) ---------- */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: var(--sp-1) 10px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius-md);
+  background: var(--c-glass);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+
+.chip b {
+  font-size: var(--fs-lg);
+}
+
+/* ---------- Panel ---------- */
+.panel {
+  width: min(720px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: var(--sp-4);
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius-lg);
+  background: var(--c-surface-1);
+  box-shadow: var(--shadow-panel);
+  text-align: left;
+  animation: panel-in var(--dur-slow) var(--ease-back);
+}
+
+.panel.center {
+  width: min(420px, 100%);
+  text-align: center;
+}
+
+.panel h2 {
+  margin: 0 0 var(--sp-2);
+  font: var(--fs-xl) / 1.15 var(--font-display);
+  letter-spacing: 0.02em;
+}
+
+.panel p {
+  margin: var(--sp-2) 0;
+  color: var(--c-ink-muted);
+}
+
+.panel > .btn-primary.sticky {
+  position: sticky;
+  bottom: 0;
+  width: 100%;
+  margin-top: var(--sp-2);
+  box-shadow: 0 -8px 16px var(--c-surface-1);
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+/* ---------- Overlay (abgedunkelter Hintergrund) ---------- */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--gutter-t) var(--gutter-r) var(--gutter-b) var(--gutter-l);
+  background: var(--c-bg);
+  text-align: center;
+}
+
+.overlay.dim {
+  background: #07060ad9;
+  animation: fade-in var(--dur-med) ease-out;
+}
+
+.overlay[hidden] {
+  display: none;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- Karte (Spukwesen, später Hausbuch-Karten) ---------- */
+.card {
+  --c: var(--c-ink-muted);
+  position: relative;
+  flex: 1 0 120px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: var(--tap-min);
+  padding: var(--sp-2);
+  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+  border-top: 3px solid var(--c);
+  border-radius: var(--radius-md);
+  background: var(--c-surface-2);
+  color: var(--c-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    background-color var(--dur-med),
+    box-shadow var(--dur-med);
+}
+
+@media (hover: hover) {
+  .card:hover:not([aria-disabled='true']) {
+    background: var(--c-surface-3);
+    transform: translateY(-2px);
+  }
+}
+
+.card:active:not([aria-disabled='true']) {
+  transform: scale(0.96);
+}
+
+.card[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--c) 18%, var(--c-surface-2));
+  box-shadow:
+    0 0 0 2px var(--c),
+    0 0 18px color-mix(in srgb, var(--c) 40%, transparent);
+}
+
+.card[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.card-name {
+  font-weight: 700;
+  font-size: var(--fs-md);
+  line-height: 1.15;
+}
+
+.card-meta {
+  font-size: var(--fs-xs);
+  color: var(--c-ink-muted);
+}
+
+.card-cost {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.card-missing {
+  color: var(--c-danger);
+  font-size: var(--fs-xs);
+}
+
+.card .key {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+
+/* ---------- Umschalter und Segment-Auswahl ---------- */
+.seg {
+  display: inline-flex;
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.seg .btn {
+  border: 0;
+  border-radius: 0;
+  min-width: 56px;
+}
+
+.seg .btn[aria-pressed='true'] {
+  background: var(--c-accent);
+  color: #fff;
+}
+
+.toggle {
+  min-width: 72px;
+}
+
+.toggle[aria-checked='true'] {
+  background: var(--c-accent);
+  border-color: var(--c-accent-hi);
+}
+
+/* Einstellungszeile: Beschriftung links, Bedienung rechts */
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-2) 0;
+  border-bottom: 1px solid var(--c-line-soft);
+  text-align: left;
+}
+
+.setting[hidden] {
+  display: none;
+}
+
+/* ---------- Tooltip ---------- */
+.tip {
+  position: fixed;
+  z-index: var(--z-tip);
+  max-width: min(280px, calc(100vw - 32px));
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius-md);
+  background: var(--c-surface-1);
+  box-shadow: var(--shadow-panel);
+  color: var(--c-ink);
+  font-size: var(--fs-sm);
+  line-height: 1.35;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity var(--dur-med),
+    transform var(--dur-med) var(--ease-out);
+}
+
+.tip.show {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- Kurzmeldung ---------- */
+.toast {
+  position: fixed;
+  z-index: var(--z-toast);
+  left: 50%;
+  top: calc(var(--gutter-t) + 52px);
+  transform: translateX(-50%);
+  padding: var(--sp-2) var(--sp-4);
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius-md);
+  background: var(--c-glass);
+  opacity: 0;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.toast.show {
+  animation: toast 2.4s var(--ease-out) forwards;
+}
+
+@keyframes toast {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+  }
+  10%,
+  80% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* ---------- Hilfsklassen ---------- */
+.icon {
+  display: inline-block;
+  vertical-align: -3px;
+  flex: none;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
