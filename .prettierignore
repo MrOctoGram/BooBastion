@@ -1,0 +1,6 @@
+dist/
+node_modules/
+prototyp/
+werkzeuge/
+docs/kunst/*.svg
+package-lock.json

@@ -20,14 +20,14 @@ Gemeinsamer Stilteil:
 
 ## Verwendete Bilder (Pollinations, Modell „sana“)
 
-| Asset | Prompt-Name in `erzeugen.py` | Seed | Nachbearbeitung |
-|---|---|---|---|
-| Raum | `raum4` | 42 | Rand und Wasserzeichen abgeschnitten, auf 1600 px hochskaliert |
-| Maklerin | `maklerin4` | 44 | links 17 % abgeschnitten, freigestellt |
-| Geisterjäger | `jaeger4` | 42 | unten 7 % abgeschnitten, freigestellt |
-| Geist | `geist3` | 34 | freigestellt, aufgehellt, Saum 30 % |
-| Kandelaber | `kandelaber4` | 41 | freigestellt, Signatur unten abgeschnitten |
-| Porträt | `portraet2` | 21 | ovale Maske mit Rahmen |
+| Asset        | Prompt-Name in `erzeugen.py` | Seed | Nachbearbeitung                                                |
+| ------------ | ---------------------------- | ---- | -------------------------------------------------------------- |
+| Raum         | `raum4`                      | 42   | Rand und Wasserzeichen abgeschnitten, auf 1600 px hochskaliert |
+| Maklerin     | `maklerin4`                  | 44   | links 17 % abgeschnitten, freigestellt                         |
+| Geisterjäger | `jaeger4`                    | 42   | unten 7 % abgeschnitten, freigestellt                          |
+| Geist        | `geist3`                     | 34   | freigestellt, aufgehellt, Saum 30 %                            |
+| Kandelaber   | `kandelaber4`                | 41   | freigestellt, Signatur unten abgeschnitten                     |
+| Porträt      | `portraet2`                  | 21   | ovale Maske mit Rahmen                                         |
 
 ## Grenzen der kostenlosen Online-Erzeugung
 
