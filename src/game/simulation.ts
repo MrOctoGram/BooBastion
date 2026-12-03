@@ -75,8 +75,10 @@ export type GameEvent =
     }
   | { kind: 'lure'; visitor: number; haunt: number; type: ScareType }
   | { kind: 'fire'; haunt: number; targets: number[] }
+  | { kind: 'build'; haunt: number; slot: number; hauntId: string }
+  | { kind: 'sell'; slot: number; hauntId: string; value: number }
   | { kind: 'flee'; visitor: number; reward: number }
-  | { kind: 'heart'; visitor: number; cost: number }
+  | { kind: 'heart'; visitor: number; visitorType: string; cost: number }
   | { kind: 'waveStart'; wave: number }
   | { kind: 'waveEnd'; wave: number; bonus: number }
   | { kind: 'won' }
@@ -140,6 +142,7 @@ export class Game {
     this.shivers -= def.cost;
     const haunt: Haunt = { id: this.nextId++, def, slot, readyAt: this.time };
     this.haunts[slot] = haunt;
+    this.events.push({ kind: 'build', haunt: haunt.id, slot, hauntId });
     return haunt;
   }
 
@@ -150,9 +153,11 @@ export class Game {
 
   sell(slot: number): void {
     const value = this.sellValue(slot);
-    if (!this.haunts[slot]) return;
+    const h = this.haunts[slot];
+    if (!h) return;
     this.shivers += value;
     this.haunts[slot] = null;
+    this.events.push({ kind: 'sell', slot, hauntId: h.def.id, value });
   }
 
   startWave(): boolean {
@@ -227,7 +232,12 @@ export class Game {
         if (v.dist >= this.path.length) {
           v.state = 'gone';
           this.houseHealth = Math.max(0, this.houseHealth - v.def.heartCost);
-          this.events.push({ kind: 'heart', visitor: v.id, cost: v.def.heartCost });
+          this.events.push({
+            kind: 'heart',
+            visitor: v.id,
+            visitorType: v.def.id,
+            cost: v.def.heartCost,
+          });
         }
       }
       const p = this.path.at(v.dist);

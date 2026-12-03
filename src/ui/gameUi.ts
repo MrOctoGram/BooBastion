@@ -3,6 +3,7 @@ import type { Game, GameEvent } from '../game/simulation';
 import { SCARE_TYPES, type Reaction } from '../game/types';
 import type { I18n, MessageKey } from '../i18n';
 import { iconSvg, SCARE_COLORS } from './icons';
+import { shareOrCopy } from './report';
 
 /**
  * Bedienoberfläche der Graubox als HTML über dem Spielbild.
@@ -28,6 +29,8 @@ function reactionMark(r: Reaction): string {
 
 export interface GameUiCallbacks {
   onRestart(): void;
+  /** Liefert den Text des Testberichts der gerade beendeten Runde */
+  getReportText(): string;
   onSpeedChange(speed: number): void;
   onSelectSlot(slot: number | null, range: number): void;
 }
@@ -57,6 +60,7 @@ export class GameUi {
     $('briefing-close').addEventListener('click', () => ($('briefing').hidden = true));
     $('sheet-close').addEventListener('click', () => this.closeSheet());
     $('end-again').addEventListener('click', () => this.cb.onRestart());
+    $('end-report').addEventListener('click', () => void this.shareReport());
     i18n.onChange(() => {
       this.lastRender = '';
       if (!$('briefing').hidden) this.renderBriefing();
@@ -255,8 +259,26 @@ export class GameUi {
       max: this.game.mission.houseHealth,
     });
     $('end-again').textContent = t('end.again');
+    const canShare = matchMedia('(pointer: coarse)').matches && 'share' in navigator;
+    $('end-report').textContent = t(canShare ? 'report.share' : 'report.copy');
+    $('end-report-status').textContent = '';
+    $<HTMLTextAreaElement>('end-report-text').hidden = true;
     this.closeSheet();
     $('end').hidden = false;
+  }
+
+  private async shareReport(): Promise<void> {
+    const text = this.cb.getReportText();
+    const result = await shareOrCopy(text);
+    const status = $('end-report-status');
+    const area = $<HTMLTextAreaElement>('end-report-text');
+    if (result === 'copied') status.textContent = this.i18n.t('report.copied');
+    if (result === 'failed') {
+      status.textContent = this.i18n.t('report.copyFailed');
+      area.value = text;
+      area.hidden = false;
+      area.select();
+    }
   }
 
   // ---------- Werte oben ----------

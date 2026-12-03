@@ -8,6 +8,8 @@ import { ManorView } from './render/manorView';
 import { GameUi } from './ui/gameUi';
 import { setupHud } from './ui/hud';
 import { registerServiceWorker } from './pwa';
+import { RoundStats } from './game/roundStats';
+import { deviceLabel, rememberRound, reportText } from './ui/report';
 
 /** Spiellogik läuft in festen Schritten, unabhängig von der Bildrate. */
 const STEP = 1 / 30;
@@ -48,6 +50,14 @@ function start(container: HTMLElement): void {
   let game = newGame();
   let view = new ManorView(game, import.meta.env.BASE_URL);
   let speed = 1;
+  const newStats = (g: Game) =>
+    new RoundStats(g, { version: __APP_VERSION__, device: deviceLabel() }, performance.now());
+  let stats = newStats(game);
+  if (import.meta.env.DEV) {
+    // Nur beim Entwickeln: Zugriff für automatische Bildschirmtests
+    Object.assign(window, { __boo: { game: () => game, setSpeed: (s: number) => (speed = s) } });
+  }
+  let lastReport = '';
 
   const iso = new IsoCamera({ view: { width: 22, height: 12 }, minZoom: 0.8, maxZoom: 3 });
   iso.lookAt(game.map.focus.x, 0, game.map.focus.z);
@@ -61,9 +71,12 @@ function start(container: HTMLElement): void {
   const ui = new GameUi(game, i18n, {
     onRestart: () => {
       game = newGame();
+      stats = newStats(game);
+      lastReport = '';
       view = new ManorView(game, import.meta.env.BASE_URL);
       ui.setGame(game);
     },
+    getReportText: () => lastReport,
     onSpeedChange: (s) => (speed = s),
     onSelectSlot: (slot, range) => view.setSelectedSlot(slot, range),
   });
@@ -98,11 +111,19 @@ function start(container: HTMLElement): void {
     const dt = Math.min((now - last) / 1000, 0.1);
     last = now;
     acc += dt * speed;
+    const phaseBefore = game.phase;
     while (acc >= STEP) {
       game.step(STEP);
       acc -= STEP;
     }
     const events = game.drainEvents();
+    if (stressCount === 0 && !stats.isFinished) {
+      stats.record(events, now, speed, phaseBefore);
+      if (stats.isFinished) {
+        const report = stats.report(now);
+        lastReport = reportText(report, i18n, rememberRound(report));
+      }
+    }
     view.handleEvents(events);
     ui.handleEvents(events, (id) => {
       const v = game.visitors.find((x) => x.id === id);
