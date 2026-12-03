@@ -12,7 +12,7 @@ canvas{display:block}
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <button id="btn" type="button">Erschrecken</button>
 <div id="num">−24</div>
-<div id="hint">Erster Entwurf: KI-Bilder (Raum, Maklerin, Geisterjäger, Geist, Kandelaber, Porträt), freigestellt und in Three.js mit Licht, Nebel und Farbkorrektur zusammengesetzt.</div>
+<div id="hint">Erster Entwurf: KI-Bilder (Raum, Maklerin, Geisterjäger, Geist, Kandelaber, Porträt), freigestellt und in Three.js mit Licht, Konturen, Farbkorrektur und Spine-artiger Animation zusammengesetzt.</div>
 <script type="module">
 import * as THREE from 'three';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
@@ -44,19 +44,48 @@ const layers=[
  ['geist',900,800,500,200,607/896,'ghost'],
 ];
 const meshes={};
+// Verformung im Spine-Stil: das flache Bild liegt auf einem feinen Gitter, "Knochen" (Hüfte, Hals, Beine)
+// drehen Bereiche davon weich mit. So atmen, schauen, laufen und zucken die Figuren ohne Einzelbilder.
+const RIG=`uniform float uBreath,uHead,uLean,uLegL,uLegR,uSquash,uWave;uniform vec4 uRig;uniform vec2 uSize;
+vec2 rot(vec2 d,float a){return vec2(d.x*cos(a)-d.y*sin(a),d.x*sin(a)+d.y*cos(a));}
+vec3 deform(vec3 p,vec2 t){vec2 q=vec2(p.x,p.y+uSize.y*.5);float hipY=uRig.x*uSize.y,neckY=uRig.y*uSize.y,lx=(uRig.z-.5)*uSize.x;
+ float wl=1.-smoothstep(uRig.x-.07,uRig.x+.02,t.y);float side=smoothstep(uRig.z-.05,uRig.z+.05,t.x);
+ vec2 hp=vec2(lx,hipY);q=hp+rot(q-hp,mix(uLegL,uLegR,side)*wl);
+ float tor=smoothstep(uRig.x,uRig.x+.1,t.y)*(1.-smoothstep(uRig.y-.05,uRig.y+.05,t.y));
+ q.x=lx+(q.x-lx)*(1.+uBreath*.025*tor);q.y+=uBreath*uSize.y*.007*smoothstep(uRig.x,uRig.y,t.y);
+ vec2 np=vec2(lx,neckY);q=np+rot(q-np,uHead*smoothstep(uRig.y-.04,uRig.y+.03,t.y));
+ q.x+=sin(uWave+t.y*7.)*uSize.x*uRig.w*pow(1.-t.y,2.);
+ q.y*=1.-uSquash*.07;q.x=lx+(q.x-lx)*(1.+uSquash*.05);q.x+=q.y*sin(uLean);
+ return vec3(q.x,q.y-uSize.y*.5,p.z);}`;
+const VS='varying vec2 v;'+RIG+'void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(deform(position,uv),1.);}';
+// Bildlage je Figur: Hüfte (Höhe 0..1 von unten), Hals, Mitte zwischen den Beinen (0..1 von links), Wellen-Stärke
+const rigs={maklerin:[.50,.85,.47,0],jaeger:[.40,.70,.42,0],geist:[.55,.86,.5,.035]};
 for(const [n,cx,by,h,z,ar,kind] of layers){
-  const w=h*ar;
-  const t0=tex(n);const fig=['maklerin','jaeger','kandelaber'].includes(n);
-  const mat=kind==='lit'?new THREE.MeshStandardMaterial({map:t0,transparent:true,alphaTest:0.04,roughness:1,metalness:0,emissive:0xffffff,emissiveMap:fig?t0:null,emissiveIntensity:fig?0.22:0})
-    :new THREE.MeshBasicMaterial({map:tex(n),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0.7,color:0xb8c4cc});
-  const m=new THREE.Mesh(new THREE.PlaneGeometry(w*k(z),h*k(z)),mat);
-  m.position.copy(toWorld(cx,by-h/2,z));scene.add(m);meshes[n]=m;m.userData.base=m.position.clone();
-  if(fig){ // Randlicht: heller Saum um die Silhouette, damit dunkle Figuren vor dunkler Wand lesbar bleiben
-    const rim=new THREE.Mesh(m.geometry,new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
-      uniforms:{map:{value:t0},col:{value:new THREE.Color(n==='kandelaber'?0xffb070:0xb8c8dc)},px:{value:new THREE.Vector2(3/(w),3/(h))},o:{value:.55}},
-      vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader:'uniform sampler2D map;uniform vec3 col;uniform vec2 px;uniform float o;varying vec2 v;void main(){float a=texture2D(map,v).a;float s=0.;for(int i=0;i<12;i++){float an=float(i)*0.5236;s+=texture2D(map,v+vec2(cos(an),sin(an))*px*2.2).a;}s/=12.;float r=clamp(s-a*0.85,0.,1.);gl_FragColor=vec4(col*r*o,r*o);}'}));
-    rim.position.copy(m.position);rim.position.z-=0.5;rim.scale.setScalar(1.0);scene.add(rim);m.userData.rim=rim;
+  const w=h*ar,W2=w*k(z),H2=h*k(z);
+  const t0=tex(n);const fig=n in rigs&&n!=='geist';const prop=n==='kandelaber';
+  const bgTint=n==='raum'?0xb0b4bc:(n==='portraet'?0xa0a0a0:0xffffff);
+  const geo=new THREE.PlaneGeometry(W2,H2,n in rigs?12:1,n in rigs?32:1);
+  const U={uBreath:{value:0},uHead:{value:0},uLean:{value:0},uLegL:{value:0},uLegR:{value:0},uSquash:{value:0},uWave:{value:0},
+    uRig:{value:new THREE.Vector4(...(rigs[n]||[.5,.9,.5,0]))},uSize:{value:new THREE.Vector2(W2,H2)}};
+  let mat;
+  if(kind==='lit'){mat=new THREE.MeshStandardMaterial({map:t0,transparent:true,alphaTest:0.04,roughness:1,metalness:0,color:bgTint,
+      emissive:0xffffff,emissiveMap:(fig||prop)?t0:null,emissiveIntensity:fig?0.38:(prop?0.25:0)});
+    if(n in rigs)mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=sh.vertexShader.replace('void main() {',RIG+'\nvoid main() {').replace('#include <begin_vertex>','vec3 transformed=deform(position,uv);')};}
+  else mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{...U,map:{value:t0},o:{value:.72}},vertexShader:VS,
+      fragmentShader:'uniform sampler2D map;uniform float o;varying vec2 v;void main(){vec4 c=texture2D(map,v);gl_FragColor=vec4(c.rgb*vec3(.78,.84,.88)*c.a*o,c.a*o);}'});
+  const m=new THREE.Mesh(geo,mat);
+  m.position.copy(toWorld(cx,by-h/2,z));scene.add(m);meshes[n]=m;m.userData={base:m.position.clone(),U,parts:[m]};
+  if(fig||prop){
+    const px=new THREE.Vector2(3/w,3/h);
+    // dunkler Saum: trennt die Figur vom Hintergrund (wie die kräftigen Konturen in Darkest Dungeon)
+    const halo=new THREE.Mesh(geo,new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{...U,map:{value:t0},px:{value:px}},vertexShader:VS,
+      fragmentShader:'uniform sampler2D map;uniform vec2 px;varying vec2 v;void main(){float s=0.;for(int i=0;i<16;i++){float an=float(i)*0.3927;s+=texture2D(map,v+vec2(cos(an),sin(an))*px*4.).a;}s/=16.;gl_FragColor=vec4(0.,0.,0.,min(1.,s*1.4)*.85);}'}));
+    halo.position.copy(m.position);halo.position.z-=1;halo.scale.set(1.035,1.015,1);scene.add(halo);
+    // schmales kaltes Randlicht direkt an der Kante
+    const rim=new THREE.Mesh(geo,new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{...U,map:{value:t0},px:{value:px},col:{value:new THREE.Color(prop?0xffa060:0xaab8cc)}},vertexShader:VS,
+      fragmentShader:'uniform sampler2D map;uniform vec3 col;uniform vec2 px;varying vec2 v;void main(){float a=texture2D(map,v).a;float s=0.;for(int i=0;i<12;i++){float an=float(i)*0.5236;s+=texture2D(map,v+vec2(cos(an),sin(an))*px*1.3).a;}s/=12.;float r=clamp(s-a*.92,0.,1.)*.8;gl_FragColor=vec4(col*r,r);}'}));
+    rim.position.copy(m.position);rim.position.z-=.5;scene.add(rim);
+    m.userData.parts.push(halo,rim);
   }
 }
 // Schatten am Boden
@@ -65,7 +94,7 @@ function blob(x,y,z,s){const c=document.createElement('canvas');c.width=c.height
 blob(560,898,120,260);blob(1190,893,140,230);blob(250,878,60,220);
 
 // Licht: wenig Grundlicht, Kerzen warm, Geist kalt, Taschenlampe
-scene.add(new THREE.AmbientLight(0x9aa0aa,2.3));
+scene.add(new THREE.AmbientLight(0x9aa0aa,2.1));
 const pt=(c,i,x,y,z,d)=>{const l=new THREE.PointLight(c,i,d,1);l.position.copy(toWorld(x,y,z));scene.add(l);return l};
 const candle=pt(0xff9a4a,140,250,540,160,900);
 const ghostL=pt(0xcfe6ff,170,860,520,330,1100);
@@ -87,11 +116,6 @@ const cone=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.ShaderMaterial(
  fragmentShader:'uniform float o;varying vec2 v;void main(){float w=mix(.02,.5,v.x);float d=abs(v.y-.5);float a=smoothstep(w,w*.5,d)*smoothstep(0.,.15,v.x)*(1.-v.x*.6);gl_FragColor=vec4(vec3(1.,.95,.82)*a*o,a*o);}'}));
 cone.scale.set(520,260,1);cone.rotation.z=Math.PI+0.18;cone.position.copy(toWorld(880,690,150));scene.add(cone);
 
-// Nebel: zwei langsam ziehende Schwaden
-function fogTex(){const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');
- for(let i=0;i<70;i++){const px=Math.random()*512,py=40+Math.random()*60,r=20+Math.random()*50;const g=x.createRadialGradient(px,py,0,px,py,r);g.addColorStop(0,'rgba(200,205,215,.10)');g.addColorStop(1,'rgba(200,205,215,0)');x.fillStyle=g;x.fillRect(0,0,512,128)}
- const t=new THREE.CanvasTexture(c);t.wrapS=THREE.RepeatWrapping;return t}
-const fogs=[];for(const [y,z,o] of [[880,170,.16],[920,90,.12]]){const t=fogTex();const m=new THREE.Mesh(new THREE.PlaneGeometry(1900,260),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,opacity:o}));m.position.copy(toWorld(800,y,z));scene.add(m);fogs.push(t)}
 // Staub
 const N=140,pos=new Float32Array(N*3);for(let i=0;i<N;i++){pos[i*3]=(Math.random()-.5)*1500;pos[i*3+1]=(Math.random()-.5)*900;pos[i*3+2]=Math.random()*300}
 const dust=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(pos,3)),new THREE.PointsMaterial({size:2.5,map:cold,transparent:true,opacity:.45,blending:THREE.AdditiveBlending,depthWrite:false}));scene.add(dust);
@@ -104,20 +128,23 @@ const grade=new ShaderPass({uniforms:{tDiffuse:{value:null},t:{value:0},sc:{valu
  fragmentShader:`uniform sampler2D tDiffuse;uniform float t,sc;varying vec2 v;
  float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
  float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
- void main(){vec4 c=texture2D(tDiffuse,v);float l=dot(c.rgb,vec3(.299,.587,.114));
+ void main(){vec4 c=texture2D(tDiffuse,v);c.rgb=pow(max(c.rgb,0.),vec3(1./2.2));float l=dot(c.rgb,vec3(.299,.587,.114)); // in Bildschirmhelligkeit arbeiten
   float red=clamp((c.r-max(c.g,c.b))*3.,0.,1.);            // Rot erhalten
-  vec3 g=mix(vec3(l)*vec3(1.02,1.,.97),c.rgb,max(red,.18));    // sonst fast grau
-  g=(g-.5)*1.12+.5;                                           // Kontrast
+  vec3 g=mix(vec3(l)*vec3(1.0,1.,1.02),c.rgb,max(red,.25));    // sonst fast grau
+  g=(g-.45)*1.1+.45;                                           // Kontrast
   float grunge=n(v*vec2(9.,6.))*.6+n(v*vec2(40.,26.))*.4;    // Flecken
-  g*=mix(.9,1.03,grunge);
-  float d=distance(v,vec2(.5,.48));g*=smoothstep(.95,.35,d)*.7+.3;
-  g+=(h(v*900.+t)-.5)*.035;                                    // Korn
+  g*=mix(.93,1.02,grunge);
+  float d=distance(v,vec2(.5,.48));g*=smoothstep(.9,.32,d)*.75+.25;
+  g+=(h(v*900.+t)-.5)*.025;                                    // Korn
   g=mix(g,vec3(.6,.05,.08)*l*2.,sc*.25);                     // Schreck-Rotstich
-  gl_FragColor=vec4(g,1.);}`});
+  gl_FragColor=vec4(pow(clamp(g,0.,1.),vec3(2.2)),1.);}`});
 composer.addPass(grade);composer.addPass(new OutputPass());
 
+let camX=0;
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);composer.setSize(w,h);const a=w/h;cam.aspect=a;
- cam.fov=a<W/H?2*THREE.MathUtils.radToDeg(Math.atan((W/a/2)/D)):FOV;cam.updateProjectionMatrix()}
+ // Hochformat: nur den Spielbereich (ca. 1000 px breit) zeigen statt des ganzen Raums, damit die Figuren gross bleiben
+ const VW=a<1?920:W; camX=a<1?(870-W/2):0;
+ cam.fov=a<VW/H?2*THREE.MathUtils.radToDeg(Math.atan((VW/a/2)/D)):FOV;cam.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 let mx=0,my=0;addEventListener('pointermove',e=>{if(reduce)return;mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5});
 const q=new URLSearchParams(location.search);if(q.has('x'))mx=+q.get('x');
@@ -125,16 +152,34 @@ let scare=q.has('scare')?0.85:0;const num=document.getElementById('num');
 document.getElementById('btn').onclick=()=>{scare=1};
 const clock=new THREE.Clock();
 function frame(){const t=clock.getElapsedTime();
- cam.position.x+=(mx*120-cam.position.x)*.05;cam.position.y+=(-my*50-cam.position.y)*.05;cam.lookAt(0,0,0);
+ cam.position.x+=(camX+mx*120-cam.position.x)*.05;cam.position.y+=(-my*50-cam.position.y)*.05;cam.lookAt(camX,0,0);
  scare=Math.max(0,scare-.01);
- const g=meshes.geist;g.position.y=g.userData.base.y+Math.sin(t*1.2)*12+scare*20;g.scale.setScalar(1+scare*.12);g.material.opacity=.68+Math.sin(t*3.1)*.05+scare*.25;
- ghostL.intensity=120+Math.sin(t*2)*30+scare*500;gGlow.material.opacity=.12+scare*.3;
+ const ease=x=>x*x*(3.-2.*x),sq=ease(Math.min(1,scare*1.4));
+ // Geist: schwebt, Saum weht, beim Erschrecken größer und heller
+ const g=meshes.geist,gU=g.userData.U;g.position.y=g.userData.base.y+Math.sin(t*1.2)*12+sq*18;g.scale.setScalar(1+sq*.12);
+ gU.uWave.value=t*2.2;gU.uHead.value=Math.sin(t*.7)*.05-sq*.08;gU.uLean.value=Math.sin(t*.9)*.03+sq*.06;
+ g.material.uniforms.o.value=.68+Math.sin(t*3.1)*.04+sq*.25;
+ ghostL.intensity=120+Math.sin(t*2)*30+sq*500;gGlow.material.opacity=.12+sq*.3;
  const f=1+Math.sin(t*12.7)*.05+Math.sin(t*7.1)*.06;candle.intensity=140*f;
  sprites.forEach(([s,o],i)=>{if(s!==gGlow)s.material.opacity=o*(.85+Math.sin(t*9+i*1.9)*.15)});
- const mk=meshes.maklerin;mk.position.x=mk.userData.base.x-scare*30+(scare>0?Math.sin(t*60)*scare*4:0);mk.userData.rim.position.x=mk.position.x;
- const jg=meshes.jaeger;jg.position.x=jg.userData.base.x+scare*24+(scare>0?Math.sin(t*55)*scare*4:0);jg.userData.rim.position.x=jg.position.x;
+ // Maklerin: atmet, schaut sich um; beim Erschrecken Kopf zurück, zusammenzucken, Schritt zurück
+ const mk=meshes.maklerin,mU=mk.userData.U,shake=sq>0?Math.sin(t*48)*sq:0;
+ mU.uBreath.value=Math.sin(t*1.7)*(1+sq*2.5);mU.uHead.value=Math.sin(t*.45)*.07+sq*.22+shake*.03;mU.uLean.value=Math.sin(t*.8)*.012+sq*.07;
+ mU.uSquash.value=sq;mU.uLegL.value=-sq*.12;mU.uLegR.value=sq*.05;
+ const mx0=mk.userData.base.x-sq*30+shake*3;mk.userData.parts.forEach(p=>p.position.x=mx0);
+ // Geisterjäger: läuft auf und ab (Beine schwingen, Körper wippt), beim Erschrecken bleibt er zitternd stehen
+ const jg=meshes.jaeger,jU=jg.userData.U,jb=jg.userData;
+ if(jb.x===undefined){jb.x=jb.base.x;jb.dir=-1;jb.ph=0}
+ const walk=1-sq;jb.x+=jb.dir*55*walk*(1/60);if(jb.x<jb.base.x-140){jb.dir=1}if(jb.x>jb.base.x+60){jb.dir=-1}
+ jb.ph+=walk*(1/60)*7.5;const sw=Math.sin(jb.ph);
+ jU.uLegL.value=sw*.32*walk-sq*.08;jU.uLegR.value=-sw*.32*walk+sq*.08;jU.uLean.value=jb.dir*-.04*walk-sq*.05*jb.dir;
+ jU.uBreath.value=Math.sin(t*2.2)*(1+sq*3);jU.uHead.value=Math.sin(jb.ph*.5)*.04*walk+(sq>0?Math.sin(t*40)*.04*sq:0);jU.uSquash.value=sq*.8;
+ const bob=Math.abs(Math.cos(jb.ph))*5*walk;const jx=jb.x+(sq>0?Math.sin(t*50)*3*sq:0);
+ jb.parts.forEach((p,i)=>{p.position.x=jx;p.position.y=jb.base.y+bob;const sx=(i===1?1.035:1)*(jb.dir>0?-1:1);p.scale.x=sx});
+ flash.position.x=jx-60*jb.dir*-1;flash.target.position.x=jx+jb.dir*420;
+ cone.position.x=jx+jb.dir*300;cone.rotation.z=(jb.dir<0?Math.PI+0.18:-0.18);
  const fl=.9+(Math.sin(t*23)>.97?-.6:0);flash.intensity=900*fl;cone.material.uniforms.o.value=.2*fl;
- fogs[0].offset.x=t*.008;fogs[1].offset.x=-t*.005;dust.rotation.z=t*.01;
+ dust.rotation.z=t*.01;
  grade.uniforms.t.value=t%10;grade.uniforms.sc.value=scare;
  if(scare>0){const p=toWorld(560,430-(1-scare)*60,130).project(cam);num.style.left=((p.x+1)/2*innerWidth)+'px';num.style.top=((1-p.y)/2*innerHeight)+'px';num.style.opacity=Math.min(1,scare*2)}else num.style.opacity=0;
  composer.render();requestAnimationFrame(frame)}

@@ -38,3 +38,15 @@ Gemeinsamer Stilteil:
 ## Nächster Schritt: lokal auf Toms PC (RTX 2080 Ti, 11 GB)
 
 Kostenlos und deutlich besser: ComfyUI oder Forge mit SDXL (läuft flüssig mit 11 GB), dazu ein eigener Stil-LoRA aus 20 bis 30 ausgewählten Bildern, damit alle Assets gleich aussehen. Flux geht auf der Karte nur in verkleinerten Fassungen und langsam.
+
+## Lesbarkeit: Hintergrund düster, Figuren klar
+
+- Kein Nebel über der Spielfläche.
+- Raum wird im Spiel abgedunkelt; Figuren bekommen Eigenhelligkeit, einen dunklen Saum und ein schmales kaltes Randlicht (`index.html`, Abschnitt „Randlicht“ / „dunkler Saum“).
+- Farbkorrektur arbeitet in Bildschirmhelligkeit (Gamma), sonst entsteht ein grauer Schleier.
+
+## Animation (Spine-Stil)
+
+Stufe 1 (jetzt): Bild auf feinem Gitter, Knochen für Hüfte, Hals und Beine verformen es weich (`RIG` in `index.html`). Je Figur stehen Hüfthöhe, Halshöhe und Beinmitte in `rigs`.
+
+Stufe 2 (mit lokal erzeugten SDXL-Assets): Figuren aus Einzelteilen. Vorgabe dafür steht im Entwicklungsplan unter Grafikstil → „Asset-Vorgabe für Figuren aus Einzelteilen“: Grundpose Dreiviertel nach rechts, Teile Kopf/Haare/Hals/Oberkörper/Becken/Arme/Beine/Zubehör, 10–15 % Überlappung an Gelenken, Gesichter als Wechselteile (neutral, erschrocken, panisch, verzückt), ca. 1024 px hoch.
