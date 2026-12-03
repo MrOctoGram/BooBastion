@@ -1,0 +1,42 @@
+[
+  {
+    "id": "kids",
+    "courage": 26,
+    "speed": 1.7,
+    "heartCost": 1,
+    "reward": 7,
+    "reactions": { "dark": 2, "loud": 1, "creepy": 2, "shock": "lure" },
+    "sprite": "kids",
+    "height": 1.15
+  },
+  {
+    "id": "agent",
+    "courage": 70,
+    "speed": 1.1,
+    "heartCost": 2,
+    "reward": 14,
+    "reactions": { "dark": 1, "loud": 0.5, "creepy": 2, "shock": 1 },
+    "sprite": "maklerin",
+    "height": 1.6
+  },
+  {
+    "id": "handyman",
+    "courage": 130,
+    "speed": 0.85,
+    "heartCost": 3,
+    "reward": 22,
+    "reactions": { "dark": 0.5, "loud": 0.5, "creepy": 1, "shock": 2 },
+    "sprite": "handwerker",
+    "height": 1.65
+  },
+  {
+    "id": "influencer",
+    "courage": 55,
+    "speed": 1.3,
+    "heartCost": 2,
+    "reward": 12,
+    "reactions": { "dark": 2, "loud": 1, "creepy": "lure", "shock": 1 },
+    "sprite": "influencerin",
+    "height": 1.5
+  }
+]

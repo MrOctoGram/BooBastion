@@ -10,8 +10,9 @@ Tower-Defense-Spiel, in dem du als Geist ein Spukhaus verteidigst und Besucher v
 
 | Ordner                 | Was                                                                                                                |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `src/game/`            | Spiellogik ohne Grafik: Besucher, Spukwesen, Wellen, Mut, Schauerketten. Zahlen in `src/game/data/*.json`.         |
+| `src/render/`          | Grafik der Graubox (Herrenhaus aus einfachen Formen, Figuren, Effekte).                                            |
 | `src/engine/`          | Technik: Renderer, isometrische Kamera, Maus- und Touch-Steuerung.                                                 |
-| `src/scenes/`          | Spielszenen. Zurzeit ein Testraum (Salon im Herrenhaus) zum Prüfen von Kamera, Licht und Leistung.                 |
 | `src/i18n/`            | Mehrsprachigkeit. Texte in `locales/de.json` und `locales/en.json`.                                                |
 | `src/ui/`              | Bedienelemente über dem Spielbild (HTML).                                                                          |
 | `public/assets/`       | Bilder, die das Spiel lädt (Figuren usw.).                                                                         |
@@ -33,6 +34,16 @@ npm run build      # fertige Version nach dist/
 ```
 
 Bei jedem Pull Request prüft GitHub automatisch Lint, Tests und Build.
+
+## Auf dem iPhone als App
+
+In **Safari** die Spielseite öffnen, unten auf **Teilen** tippen und **Zum Home-Bildschirm** wählen. Danach startet Boo Bastion vom Home-Bildschirm im Vollbild ohne Browserleiste und lädt auch ohne Netz. Querformat lässt sich auf dem iPhone nicht erzwingen; im Hochformat erscheint ein Dreh-Hinweis.
+
+## Testen und Balancing
+
+- `?stress=100` an die Adresse hängen: Leistungstest mit 100 Besuchern und Bildrate.
+- `?fps` zeigt die Bildrate im normalen Spiel.
+- `tests/balance.test.ts` spielt die Mission ohne Bildschirm mit verschiedenen Strategien durch (ohne Spuk verloren, gemischter Spuk gewinnt).
 
 ## Technik-Entscheidungen
 

@@ -1,0 +1,643 @@
+import {
+  AmbientLight,
+  BoxGeometry,
+  CanvasTexture,
+  CircleGeometry,
+  Color,
+  CylinderGeometry,
+  DataTexture,
+  DirectionalLight,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  MeshToonMaterial,
+  NearestFilter,
+  PlaneGeometry,
+  PointLight,
+  Raycaster,
+  RingGeometry,
+  Scene,
+  SRGBColorSpace,
+  Sprite,
+  SpriteMaterial,
+  type Texture,
+  TextureLoader,
+  TorusGeometry,
+  Vector2,
+  Vector3,
+  type Camera,
+} from 'three';
+import type { Game, GameEvent, Haunt, Visitor } from '../game/simulation';
+import { SCARE_TYPES, type MapDef, type ScareType, type VisitorDef } from '../game/types';
+import { drawIcon, SCARE_COLORS } from '../ui/icons';
+
+/**
+ * Grafik der Graubox: baut das Herrenhaus aus einfachen Formen und zeigt den
+ * Spielzustand an. Liest nur aus `Game`, verändert ihn nie.
+ */
+
+const WALL_HEIGHT = { outer: 2.6, inner: 1.1, cut: 0.35 } as const;
+const WALL_THICKNESS = 0.18;
+const DOOR_WIDTH = 1.2;
+/** Bildschirm-rechts bei 45°-Kamera: (+x, −z) */
+const SCREEN_RIGHT = new Vector3(1, 0, -1).normalize();
+
+function toonGradient(): DataTexture {
+  const tex = new DataTexture(
+    new Uint8Array([70, 70, 70, 255, 160, 160, 160, 255, 255, 255, 255, 255]),
+    3,
+    1,
+  );
+  tex.minFilter = tex.magFilter = NearestFilter;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function canvasTexture(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void) {
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  draw(canvas.getContext('2d')!);
+  const tex = new CanvasTexture(canvas);
+  tex.colorSpace = SRGBColorSpace;
+  return tex;
+}
+
+interface VisitorView {
+  root: Group;
+  figure: Sprite;
+  material: SpriteMaterial;
+  barFg: Sprite;
+  barWidth: number;
+  facingRight: boolean;
+  phase: number;
+}
+
+interface Pulse {
+  mesh: Mesh;
+  age: number;
+  life: number;
+  maxScale: number;
+}
+
+export class ManorView {
+  readonly scene = new Scene();
+  private readonly gradientMap = toonGradient();
+  private readonly loader = new TextureLoader();
+  private readonly figureTextures = new Map<string, { right: Texture; left: Texture }>();
+  private readonly figureAspect = new Map<string, number>();
+  private readonly badgeTextures = new Map<string, Texture>();
+  private readonly visitorViews = new Map<number, VisitorView>();
+  private readonly hauntViews = new Map<number, Group>();
+  private readonly slotRings: Mesh[] = [];
+  private readonly slotPick: Mesh[] = [];
+  private readonly pulses: Pulse[] = [];
+  private readonly rangeRing: Mesh;
+  private readonly raycaster = new Raycaster();
+  private readonly ringGeometry = new RingGeometry(0.85, 1, 48);
+  private readonly heartLight: PointLight;
+  private time = 0;
+  private readonly floating: Sprite[] = [];
+
+  constructor(
+    private readonly game: Game,
+    private readonly assetBase: string,
+  ) {
+    this.scene.background = new Color(0x0b090e);
+    this.buildHouse(game.map);
+    this.buildSlots(game.map);
+    this.heartLight = this.buildHeart(game.map);
+    this.buildLights(game.map);
+
+    this.rangeRing = new Mesh(
+      new RingGeometry(0.96, 1, 64),
+      new MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.5,
+        depthWrite: false,
+      }),
+    );
+    this.rangeRing.rotation.x = -Math.PI / 2;
+    this.rangeRing.position.y = 0.03;
+    this.rangeRing.visible = false;
+    this.scene.add(this.rangeRing);
+  }
+
+  private mat(color: string | number): MeshToonMaterial {
+    return new MeshToonMaterial({ color, gradientMap: this.gradientMap });
+  }
+
+  // ---------- Haus ----------
+
+  private buildHouse(map: MapDef): void {
+    // dunkler Grund rund ums Haus
+    const ground = new Mesh(new PlaneGeometry(60, 60), this.mat(0x15121a));
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.set(map.focus.x, -0.02, map.focus.z);
+    ground.receiveShadow = true;
+    this.scene.add(ground);
+
+    for (const room of map.rooms) {
+      const tex = canvasTexture(128, 128, (g) => {
+        g.fillStyle = room.floor;
+        g.fillRect(0, 0, 128, 128);
+        g.fillStyle = 'rgba(0,0,0,0.25)';
+        for (let i = 0; i < 4; i++) g.fillRect(0, i * 32, 128, 2);
+        g.fillRect(64, 0, 2, 32);
+        g.fillRect(16, 32, 2, 32);
+        g.fillRect(96, 64, 2, 32);
+        g.fillRect(40, 96, 2, 32);
+      });
+      tex.wrapS = tex.wrapT = 1000; // RepeatWrapping
+      tex.repeat.set(room.w / 2, room.d / 2);
+      const floor = new Mesh(
+        new PlaneGeometry(room.w, room.d),
+        new MeshToonMaterial({ map: tex, gradientMap: this.gradientMap }),
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.set(room.x + room.w / 2, 0, room.z + room.d / 2);
+      floor.receiveShadow = true;
+      this.scene.add(floor);
+    }
+
+    // Laufweg als dezenter Teppich, damit man sieht, wo die Besucher gehen
+    const runner = this.mat(0x5a1820);
+    const pts = map.path;
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1]!;
+      const b = pts[i]!;
+      const len = Math.hypot(b.x - a.x, b.z - a.z);
+      const strip = new Mesh(new PlaneGeometry(0.9, len + 0.9), runner);
+      strip.rotation.x = -Math.PI / 2;
+      strip.rotation.z = Math.atan2(b.x - a.x, b.z - a.z);
+      strip.position.set((a.x + b.x) / 2, 0.01, (a.z + b.z) / 2);
+      strip.receiveShadow = true;
+      this.scene.add(strip);
+    }
+
+    const wallMats = {
+      outer: this.mat(0x4d4652),
+      inner: this.mat(0x5d5560),
+      cut: this.mat(0x2a2530),
+    };
+    const capMat = this.mat(0x1c171f);
+    for (const wall of map.walls) {
+      const [x0, z0] = wall.from;
+      const [x1, z1] = wall.to;
+      const len = Math.hypot(x1 - x0, z1 - z0);
+      const ux = (x1 - x0) / len;
+      const uz = (z1 - z0) / len;
+      const h = WALL_HEIGHT[wall.kind];
+      // Wand in Stücke zwischen den Türen teilen
+      const cuts = [...(wall.doors ?? [])].sort((a, b) => a - b);
+      let start = 0;
+      const pieces: [number, number][] = [];
+      for (const d of cuts) {
+        pieces.push([start, d - DOOR_WIDTH / 2]);
+        start = d + DOOR_WIDTH / 2;
+      }
+      pieces.push([start, len]);
+      for (const [s, e] of pieces) {
+        if (e - s <= 0.01) continue;
+        const pl =
+          e - s + (s === 0 ? WALL_THICKNESS / 2 : 0) + (e === len ? WALL_THICKNESS / 2 : 0);
+        const mid = (s + e) / 2;
+        const horizontal = Math.abs(ux) > Math.abs(uz);
+        const geo = horizontal
+          ? new BoxGeometry(pl, h, WALL_THICKNESS)
+          : new BoxGeometry(WALL_THICKNESS, h, pl);
+        const mesh = new Mesh(geo, wallMats[wall.kind]);
+        mesh.position.set(x0 + ux * mid, h / 2, z0 + uz * mid);
+        mesh.castShadow = wall.kind !== 'cut';
+        mesh.receiveShadow = true;
+        this.scene.add(mesh);
+        const cap = new Mesh(
+          horizontal
+            ? new BoxGeometry(pl, 0.06, WALL_THICKNESS + 0.04)
+            : new BoxGeometry(WALL_THICKNESS + 0.04, 0.06, pl),
+          capMat,
+        );
+        cap.position.set(mesh.position.x, h + 0.03, mesh.position.z);
+        this.scene.add(cap);
+      }
+    }
+
+    // ein paar Möbelklötze für die Stimmung (keine Spielwirkung)
+    const wood = this.mat(0x3a281c);
+    const sofa = this.mat(0x6e1c26);
+    const deco: [number, number, number, number, number, Mesh['material']][] = [
+      [15.2, 4.5, 0.8, 0.5, 2, sofa], // Salon: Sofa
+      [7, 2.35, 4.5, 2.0, 0.5, wood], // Bibliothek: Regal
+      [4.35, 4.5, 0.5, 2.0, 2.2, wood], // Bibliothek: Regal
+      [7, 12.8, 3, 0.75, 1.1, wood], // Speisesaal: Tafel
+      [15.5, 12.8, 0.6, 1.0, 0.6, wood], // Halle: Garderobe
+    ];
+    for (const [x, z, w, h, d, m] of deco) {
+      const mesh = new Mesh(new BoxGeometry(w, h, d), m);
+      mesh.position.set(x, h / 2, z);
+      mesh.castShadow = mesh.receiveShadow = true;
+      this.scene.add(mesh);
+    }
+  }
+
+  private buildHeart(map: MapDef): PointLight {
+    const end = map.path[map.path.length - 1]!;
+    // Ahnenbild der Gräfin an der Rückwand der Galerie
+    const frame = new Mesh(new BoxGeometry(0.12, 1.5, 1.1), this.mat(0xb08a4a));
+    frame.position.set(0.12, 1.5, end.z);
+    this.scene.add(frame);
+    const canvas = new Mesh(new PlaneGeometry(0.85, 1.25), this.mat(0x5a1622));
+    canvas.rotation.y = Math.PI / 2;
+    canvas.position.set(0.19, 1.5, end.z);
+    this.scene.add(canvas);
+    const light = new PointLight(0xff3b4a, 5, 5, 1.5);
+    light.position.set(1, 1.4, end.z);
+    this.scene.add(light);
+    // die Gräfin selbst schwebt vor ihrem Bild
+    this.loadFigure('geist', (tex, aspect) => {
+      const ghost = new Sprite(new SpriteMaterial({ map: tex, transparent: true, opacity: 0.85 }));
+      ghost.center.set(0.5, 0);
+      ghost.scale.set(1.7 * aspect, 1.7, 1);
+      ghost.position.set(0.9, 0.25, end.z);
+      this.floating.push(ghost);
+      this.scene.add(ghost);
+    });
+    return light;
+  }
+
+  private buildLights(map: MapDef): void {
+    this.scene.add(new AmbientLight(0x7a80b0, 1.4));
+    const moon = new DirectionalLight(0xa8b8ff, 1.3);
+    moon.position.set(map.focus.x + 10, 16, map.focus.z + 4);
+    moon.target.position.set(map.focus.x, 0, map.focus.z);
+    moon.castShadow = true;
+    moon.shadow.mapSize.set(1024, 1024);
+    Object.assign(moon.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, far: 50 });
+    this.scene.add(moon, moon.target);
+    // warmes Gegenlicht statt einer Lampe pro Raum: jede Punktlampe kostet auf dem Handy Leistung
+    const warm = new DirectionalLight(0xffa04a, 0.6);
+    warm.position.set(map.focus.x - 8, 6, map.focus.z - 10);
+    this.scene.add(warm);
+  }
+
+  private buildSlots(map: MapDef): void {
+    const pickMat = new MeshBasicMaterial({ visible: false });
+    const pickGeo = new CircleGeometry(0.75, 16);
+    map.slots.forEach((s, i) => {
+      const ring = new Mesh(
+        new RingGeometry(0.42, 0.55, 32),
+        new MeshBasicMaterial({ color: 0xe8e2d6, transparent: true, opacity: 0.6 }),
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(s.x, 0.025, s.z);
+      this.scene.add(ring);
+      this.slotRings.push(ring);
+      const pick = new Mesh(pickGeo, pickMat);
+      pick.rotation.x = -Math.PI / 2;
+      pick.position.set(s.x, 0.05, s.z);
+      pick.userData.slot = i;
+      this.scene.add(pick);
+      this.slotPick.push(pick);
+    });
+  }
+
+  // ---------- Figuren ----------
+
+  private loadFigure(name: string, done: (tex: Texture, aspect: number) => void): void {
+    this.loader.load(`${this.assetBase}assets/figuren/${name}.webp`, (tex) => {
+      tex.colorSpace = SRGBColorSpace;
+      const img = tex.image as { width: number; height: number };
+      done(tex, img.width / img.height);
+    });
+  }
+
+  private figureTexture(def: VisitorDef, right: boolean): Texture | null {
+    const entry = this.figureTextures.get(def.sprite);
+    if (entry) return right ? entry.right : entry.left;
+    if (!this.figureAspect.has(def.sprite)) {
+      this.figureAspect.set(def.sprite, 0); // lädt gerade
+      this.loadFigure(def.sprite, (tex, aspect) => {
+        const left = tex.clone();
+        left.repeat.x = -1;
+        left.offset.x = 1;
+        left.needsUpdate = true;
+        this.figureTextures.set(def.sprite, { right: tex, left });
+        this.figureAspect.set(def.sprite, aspect);
+      });
+    }
+    return null;
+  }
+
+  /** Kleines Schild über dem Kopf: Symbole der Arten, vor denen der Typ Angst hat (×2) bzw. die ihn faszinieren (♥). */
+  private badgeTexture(def: VisitorDef): Texture {
+    const cached = this.badgeTextures.get(def.id);
+    if (cached) return cached;
+    const items = SCARE_TYPES.filter((t) => def.reactions[t] === 2 || def.reactions[t] === 'lure');
+    const size = 64;
+    const tex = canvasTexture(size * 4, size, (g) => {
+      const startX = ((4 - items.length) * size) / 2;
+      items.forEach((t, i) => {
+        const x = startX + i * size;
+        g.fillStyle = 'rgba(12,10,14,0.85)';
+        g.beginPath();
+        g.arc(x + size / 2, size / 2, size / 2 - 3, 0, Math.PI * 2);
+        g.fill();
+        const lure = def.reactions[t] === 'lure';
+        drawIcon(g, t, x + 12, 12, size - 24, SCARE_COLORS[t]);
+        if (lure) drawIcon(g, 'heart', x + size - 28, size - 30, 26, '#ff7aa8');
+      });
+    });
+    this.badgeTextures.set(def.id, tex);
+    return tex;
+  }
+
+  private createVisitorView(v: Visitor): VisitorView {
+    const root = new Group();
+    const material = new SpriteMaterial({ transparent: true, alphaTest: 0.05 });
+    const figure = new Sprite(material);
+    figure.center.set(0.5, 0);
+    figure.visible = false;
+    root.add(figure);
+
+    const barWidth = 0.8;
+    const top = v.def.height + 0.1;
+    const barBg = new Sprite(new SpriteMaterial({ color: 0x0c0a0e, depthTest: false }));
+    barBg.center.set(0, 0.5);
+    barBg.scale.set(barWidth + 0.06, 0.13, 1);
+    barBg.position.set(-(barWidth + 0.06) / 2, top, 0);
+    barBg.renderOrder = 10;
+    const barFg = new Sprite(new SpriteMaterial({ color: 0xe8e2d6, depthTest: false }));
+    barFg.center.set(0, 0.5);
+    barFg.scale.set(barWidth, 0.08, 1);
+    barFg.position.set(-barWidth / 2, top, 0);
+    barFg.renderOrder = 11;
+    const badge = new Sprite(
+      new SpriteMaterial({ map: this.badgeTexture(v.def), depthTest: false }),
+    );
+    badge.scale.set(1.1, 0.275, 1);
+    badge.position.set(0, top + 0.27, 0);
+    badge.renderOrder = 12;
+    root.add(barBg, barFg, badge);
+    this.scene.add(root);
+    return {
+      root,
+      figure,
+      material,
+      barFg,
+      barWidth,
+      facingRight: true,
+      phase: (v.id * 0.37) % (Math.PI * 2),
+    };
+  }
+
+  // ---------- Spukwesen ----------
+
+  private createHauntView(h: Haunt): Group {
+    const g = new Group();
+    const color = SCARE_COLORS[h.def.type];
+    const accent = new MeshToonMaterial({
+      color,
+      emissive: new Color(color).multiplyScalar(0.35),
+      gradientMap: this.gradientMap,
+    });
+    const dark = this.mat(0x2a2228);
+    const brass = this.mat(0xb08a4a);
+    const add = (mesh: Mesh, x: number, y: number, z: number) => {
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      g.add(mesh);
+    };
+    switch (h.def.id) {
+      case 'bells':
+        add(new Mesh(new BoxGeometry(0.7, 1.0, 0.12), dark), 0, 0.5, 0);
+        for (let i = 0; i < 3; i++)
+          add(
+            new Mesh(new CylinderGeometry(0.06, 0.12, 0.16, 10), accent),
+            -0.2 + i * 0.2,
+            0.8,
+            0.1,
+          );
+        break;
+      case 'organ':
+        add(new Mesh(new BoxGeometry(1.0, 0.7, 0.5), dark), 0, 0.35, 0);
+        for (let i = 0; i < 5; i++)
+          add(
+            new Mesh(new CylinderGeometry(0.06, 0.06, 0.6 + i * 0.12, 8), accent),
+            -0.36 + i * 0.18,
+            0.7 + (0.6 + i * 0.12) / 2,
+            -0.15,
+          );
+        break;
+      case 'candles':
+        add(new Mesh(new CylinderGeometry(0.06, 0.12, 0.9, 8), brass), 0, 0.45, 0);
+        for (let i = -1; i <= 1; i++)
+          add(new Mesh(new CylinderGeometry(0.05, 0.05, 0.25, 8), accent), i * 0.18, 1.0, 0);
+        break;
+      case 'portrait':
+        add(new Mesh(new BoxGeometry(0.1, 1.6, 0.1), dark), 0, 0.8, 0);
+        add(new Mesh(new BoxGeometry(0.75, 0.95, 0.08), brass), 0, 1.35, 0.06);
+        add(new Mesh(new BoxGeometry(0.55, 0.75, 0.04), accent), 0, 1.35, 0.11);
+        break;
+      case 'chandelier':
+        add(new Mesh(new CylinderGeometry(0.02, 0.02, 0.8, 4), dark), 0, 2.2, 0);
+        add(new Mesh(new TorusGeometry(0.4, 0.06, 8, 20).rotateX(Math.PI / 2), brass), 0, 1.8, 0);
+        add(new Mesh(new CylinderGeometry(0.1, 0.2, 0.3, 10), accent), 0, 1.7, 0);
+        add(new Mesh(new CircleGeometry(0.3, 16).rotateX(-Math.PI / 2), accent), 0, 0.03, 0);
+        break;
+      case 'armor':
+        add(new Mesh(new BoxGeometry(0.4, 0.15, 0.4), dark), 0, 0.075, 0);
+        add(new Mesh(new CylinderGeometry(0.18, 0.14, 0.9, 8), this.mat(0x8a8a92)), 0, 0.6, 0);
+        add(new Mesh(new CylinderGeometry(0.14, 0.16, 0.3, 8), this.mat(0x8a8a92)), 0, 1.2, 0);
+        add(new Mesh(new BoxGeometry(0.05, 1.3, 0.05), accent), 0.3, 0.75, 0);
+        break;
+    }
+    // Symbol der Schreckensart über dem Spukwesen
+    const icon = new Sprite(
+      new SpriteMaterial({
+        map: canvasTexture(64, 64, (c) => {
+          c.fillStyle = 'rgba(12,10,14,0.85)';
+          c.beginPath();
+          c.arc(32, 32, 29, 0, Math.PI * 2);
+          c.fill();
+          drawIcon(c, h.def.type, 12, 12, 40, color);
+        }),
+        depthTest: false,
+      }),
+    );
+    icon.scale.set(0.4, 0.4, 1);
+    icon.position.set(0, h.def.id === 'chandelier' ? 2.75 : 1.95, 0);
+    icon.renderOrder = 9;
+    g.add(icon);
+    const slot = this.game.map.slots[h.slot]!;
+    g.position.set(slot.x, 0, slot.z);
+    // zur Kamera drehen, damit Bilder und Klingeln sichtbar sind
+    g.rotation.y = Math.PI / 4;
+    this.scene.add(g);
+    return g;
+  }
+
+  private pulse(x: number, z: number, type: ScareType, radius: number): void {
+    const mesh = new Mesh(
+      this.ringGeometry,
+      new MeshBasicMaterial({
+        color: SCARE_COLORS[type],
+        transparent: true,
+        opacity: 0.8,
+        depthWrite: false,
+      }),
+    );
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(x, 0.04, z);
+    mesh.scale.setScalar(0.1);
+    this.scene.add(mesh);
+    this.pulses.push({ mesh, age: 0, life: 0.5, maxScale: radius });
+  }
+
+  // ---------- pro Bild ----------
+
+  /** Verarbeitet Spielereignisse, die Grafik brauchen (Pulse beim Auslösen). */
+  handleEvents(events: GameEvent[]): void {
+    for (const e of events) {
+      if (e.kind !== 'fire') continue;
+      const h = this.game.haunts.find((x) => x?.id === e.haunt);
+      if (!h) continue;
+      const slot = this.game.map.slots[h.slot]!;
+      this.pulse(slot.x, slot.z, h.def.type, h.def.area ? h.def.range : 0.8);
+      const view = this.hauntViews.get(h.id);
+      if (view) view.userData.kick = 1;
+    }
+  }
+
+  setSelectedSlot(slot: number | null, range = 0): void {
+    if (slot === null) {
+      this.rangeRing.visible = false;
+      return;
+    }
+    const s = this.game.map.slots[slot]!;
+    this.rangeRing.visible = range > 0;
+    this.rangeRing.position.x = s.x;
+    this.rangeRing.position.z = s.z;
+    this.rangeRing.scale.setScalar(range);
+  }
+
+  update(dt: number): void {
+    this.time += dt;
+    const game = this.game;
+
+    // Plätze leuchten in der Bauphase stärker
+    const glow = game.phase === 'build' ? 0.45 + Math.sin(this.time * 3) * 0.25 : 0.18;
+    this.slotRings.forEach((ring, i) => {
+      ring.visible = game.haunts[i] === null;
+      (ring.material as MeshBasicMaterial).opacity = glow;
+    });
+
+    // Spukwesen abgleichen
+    const alive = new Set<number>();
+    for (const h of game.haunts) {
+      if (!h) continue;
+      alive.add(h.id);
+      let view = this.hauntViews.get(h.id);
+      if (!view) {
+        view = this.createHauntView(h);
+        this.hauntViews.set(h.id, view);
+      }
+      const kick = (view.userData.kick as number | undefined) ?? 0;
+      if (kick > 0) {
+        view.userData.kick = Math.max(0, kick - dt * 4);
+        const s = 1 + Math.sin(kick * Math.PI) * 0.18;
+        view.scale.set(s, 1 / s, s);
+      }
+    }
+    for (const [id, view] of this.hauntViews) {
+      if (!alive.has(id)) {
+        this.scene.remove(view);
+        this.hauntViews.delete(id);
+      }
+    }
+
+    // Besucher abgleichen
+    const present = new Set<number>();
+    for (const v of game.visitors) {
+      present.add(v.id);
+      let view = this.visitorViews.get(v.id);
+      if (!view) {
+        view = this.createVisitorView(v);
+        this.visitorViews.set(v.id, view);
+      }
+      this.updateVisitorView(view, v, dt);
+    }
+    for (const [id, view] of this.visitorViews) {
+      if (!present.has(id)) {
+        this.scene.remove(view.root);
+        view.material.dispose();
+        this.visitorViews.delete(id);
+      }
+    }
+
+    // Pulse
+    for (let i = this.pulses.length - 1; i >= 0; i--) {
+      const p = this.pulses[i]!;
+      p.age += dt;
+      const t = p.age / p.life;
+      p.mesh.scale.setScalar(0.1 + (p.maxScale - 0.1) * Math.min(1, t * 1.4));
+      (p.mesh.material as MeshBasicMaterial).opacity = 0.8 * (1 - t);
+      if (t >= 1) {
+        this.scene.remove(p.mesh);
+        (p.mesh.material as MeshBasicMaterial).dispose();
+        this.pulses.splice(i, 1);
+      }
+    }
+
+    this.heartLight.intensity = 4 + Math.sin(this.time * 2.2) * 1.2;
+    for (const o of this.floating) o.position.y = 0.25 + Math.sin(this.time * 1.3) * 0.1;
+  }
+
+  private updateVisitorView(view: VisitorView, v: Visitor, dt: number): void {
+    const def = v.def;
+    // Blickrichtung: nach Bildschirm-rechts oder -links laufen
+    const screenDx = v.dx * SCREEN_RIGHT.x + v.dz * SCREEN_RIGHT.z;
+    if (Math.abs(screenDx) > 0.2) view.facingRight = screenDx > 0;
+    const tex = this.figureTexture(def, view.facingRight);
+    if (tex && view.material.map !== tex) {
+      view.material.map = tex;
+      view.material.needsUpdate = true;
+      const aspect = this.figureAspect.get(def.sprite) ?? 0.6;
+      view.figure.scale.set(def.height * aspect, def.height, 1);
+      view.figure.visible = true;
+    }
+
+    view.phase += dt * (v.state === 'fleeing' ? 18 : 9) * def.speed;
+    const walking = v.state === 'walking' || v.state === 'fleeing';
+    view.root.position.set(v.x, walking ? Math.abs(Math.sin(view.phase)) * 0.05 : 0, v.z);
+
+    if (v.state === 'fascinated') {
+      view.material.color.setRGB(1, 0.85, 0.95);
+    } else if (v.state === 'fleeing') {
+      view.material.color.setRGB(0.75, 0.75, 0.8);
+      view.material.opacity = Math.min(1, v.dist / 3);
+    } else {
+      view.material.color.setRGB(1, 1, 1);
+    }
+
+    const share = Math.max(0, v.courage / def.courage);
+    view.barFg.scale.x = Math.max(0.0001, view.barWidth * share);
+    view.barFg.material.color.set(share > 0.5 ? 0xe8e2d6 : share > 0.25 ? 0xf0c93c : 0xff3b4a);
+    // Balken und Schild ausblenden, wenn die Person flieht
+    for (const child of view.root.children)
+      if (child !== view.figure) child.visible = v.state !== 'fleeing';
+  }
+
+  /** Welche Bauplatz-Nummer liegt unter dem Bildschirmpunkt? */
+  pickSlot(ndcX: number, ndcY: number, camera: Camera): number | null {
+    this.raycaster.setFromCamera(new Vector2(ndcX, ndcY), camera);
+    const hit = this.raycaster.intersectObjects(this.slotPick, false)[0];
+    return hit ? (hit.object.userData.slot as number) : null;
+  }
+
+  /** Bildschirmposition (CSS-Pixel) eines Weltpunkts. */
+  project(x: number, y: number, z: number, camera: Camera, width: number, height: number) {
+    const p = new Vector3(x, y, z).project(camera);
+    return { x: ((p.x + 1) / 2) * width, y: ((1 - p.y) / 2) * height };
+  }
+}
