@@ -140,6 +140,18 @@
               <button id="set-tips" type="button" class="btn toggle" role="switch"></button>
             </span>
           </div>
+          <div class="setting">
+            <span data-i18n="settings.save"></span>
+            <span class="setting-pair">
+              <button id="save-export" type="button" class="btn btn-ghost"></button>
+              <button id="save-import" type="button" class="btn btn-ghost"></button>
+            </span>
+          </div>
+          <div id="save-box" class="save-box" hidden>
+            <textarea id="save-text" class="report-text" spellcheck="false"></textarea>
+            <p id="save-status" class="report-status" role="status"></p>
+            <button id="save-apply" type="button" class="btn" hidden></button>
+          </div>
           <div id="row-fullscreen" class="setting" hidden>
             <span data-i18n="hud.fullscreen"></span>
             <button id="btn-fullscreen" type="button" class="btn toggle" role="switch"></button>
@@ -205,6 +217,7 @@
         <h2 id="end-title"></h2>
         <div id="end-stars" class="stars"></div>
         <p id="end-stats"></p>
+        <p id="end-best" class="end-best"></p>
         <div class="end-actions">
           <button id="end-again" type="button" class="btn btn-primary btn-block"></button>
         </div>

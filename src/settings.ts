@@ -1,7 +1,7 @@
 /**
- * Einstellungen des Spielers. Werden lokal gespeichert und gelten sofort.
- * Neue Einstellung: in `Settings` und `DEFAULTS` ergänzen. Fehlende Werte in alten
- * Speicherständen werden automatisch mit dem Standard aufgefüllt.
+ * Einstellungen des Spielers. Gelten sofort und landen im Speicherstand (src/save/save.ts).
+ * Neue Einstellung: in `Settings` und `DEFAULTS` ergänzen (bei Auswahl auch in `CHOICES`).
+ * Fehlende Werte in alten Speicherständen werden automatisch mit dem Standard aufgefüllt.
  */
 
 export interface Settings {
@@ -46,37 +46,34 @@ export const DEFAULTS: Settings = {
   motion: 'auto',
 };
 
-const KEY = 'boobastion.settings.v1';
+/** Prüft gespeicherte Einstellungen: nur bekannte Schlüssel mit passendem Typ und erlaubtem Wert. */
+export function sanitizeSettings(raw: unknown): Partial<Settings> {
+  if (!raw || typeof raw !== 'object') return {};
+  const parsed = raw as Record<string, unknown>;
+  const out: Partial<Settings> = {};
+  for (const k of Object.keys(DEFAULTS) as (keyof Settings)[]) {
+    const v = parsed[k];
+    if (typeof v !== typeof DEFAULTS[k]) continue;
+    const allowed = (CHOICES as Partial<Record<keyof Settings, readonly unknown[]>>)[k];
+    if (allowed && !allowed.includes(v)) continue;
+    if (typeof v === 'number' && !(v >= 0 && v <= 2)) continue;
+    (out as Record<string, unknown>)[k] = v;
+  }
+  return out;
+}
 
 type Listener = (s: Settings) => void;
 
+/** Einstellungen zur Laufzeit. Gespeichert wird über `onSave` im Speicherstand. */
 export class SettingsStore {
   private value: Settings;
   private listeners = new Set<Listener>();
 
-  constructor(private readonly storage: Pick<Storage, 'getItem' | 'setItem'> | null) {
-    this.value = { ...DEFAULTS, ...this.read() };
-  }
-
-  private read(): Partial<Settings> {
-    try {
-      const raw = this.storage?.getItem(KEY);
-      if (!raw) return {};
-      const parsed = JSON.parse(raw) as Record<string, unknown>;
-      // Nur bekannte Schlüssel mit passendem Typ übernehmen
-      const out: Partial<Settings> = {};
-      for (const k of Object.keys(DEFAULTS) as (keyof Settings)[]) {
-        const v = parsed[k];
-        if (typeof v !== typeof DEFAULTS[k]) continue;
-        const allowed = (CHOICES as Partial<Record<keyof Settings, readonly unknown[]>>)[k];
-        if (allowed && !allowed.includes(v)) continue;
-        if (typeof v === 'number' && !(v >= 0 && v <= 2)) continue;
-        (out as Record<string, unknown>)[k] = v;
-      }
-      return out;
-    } catch {
-      return {};
-    }
+  constructor(
+    initial: unknown = {},
+    private readonly onSave: (s: Settings) => void = () => undefined,
+  ) {
+    this.value = { ...DEFAULTS, ...sanitizeSettings(initial) };
   }
 
   get(): Readonly<Settings> {
@@ -86,25 +83,12 @@ export class SettingsStore {
   set<K extends keyof Settings>(key: K, v: Settings[K]): void {
     if (this.value[key] === v) return;
     this.value = { ...this.value, [key]: v };
-    try {
-      this.storage?.setItem(KEY, JSON.stringify(this.value));
-    } catch {
-      // Speicher voll oder gesperrt: gilt dann nur für diese Sitzung
-    }
+    this.onSave(this.value);
     for (const l of this.listeners) l(this.value);
   }
 
   onChange(l: Listener): () => void {
     this.listeners.add(l);
     return () => this.listeners.delete(l);
-  }
-}
-
-export function createSettings(): SettingsStore {
-  try {
-    return new SettingsStore(localStorage);
-  } catch {
-    // Speicher gesperrt (privater Modus o. Ä.)
-    return new SettingsStore(null);
   }
 }

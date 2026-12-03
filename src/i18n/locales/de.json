@@ -138,5 +138,16 @@
   "settings.motion": "Bewegung",
   "settings.motionAuto": "System",
   "settings.motionReduced": "Weniger",
-  "settings.motionFull": "Voll"
+  "settings.motionFull": "Voll",
+  "end.best": "Bisher beste: {stars} · {wins}× gewonnen",
+  "settings.save": "Spielstand",
+  "save.export": "Sichern",
+  "save.import": "Laden",
+  "save.exported": "Kopiert. Bewahre den Text auf, um den Spielstand auf einem anderen Gerät zu laden.",
+  "save.exportFailed": "Kopieren ging nicht. Markiere den Text und kopiere ihn selbst.",
+  "save.pasteHere": "Füge hier den gesicherten Text ein und tippe auf Übernehmen.",
+  "save.apply": "Übernehmen",
+  "save.imported": "Spielstand geladen.",
+  "save.importFailed": "Dieser Text ist kein gültiger Spielstand.",
+  "save.readOnly": "Dieser Spielstand stammt aus einer neueren Version und wird nicht verändert."
 }

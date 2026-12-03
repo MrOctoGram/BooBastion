@@ -17,8 +17,6 @@ export type Locale = keyof typeof dictionaries;
 export const locales = Object.keys(dictionaries) as Locale[];
 export const fallbackLocale: Locale = 'de';
 
-const STORAGE_KEY = 'boobastion.locale';
-
 export function isLocale(value: unknown): value is Locale {
   return typeof value === 'string' && value in dictionaries;
 }
@@ -69,11 +67,6 @@ export class I18n {
   setLocale(locale: Locale): void {
     if (locale === this.current) return;
     this.current = locale;
-    try {
-      localStorage.setItem(STORAGE_KEY, locale);
-    } catch {
-      // Privater Modus o. Ä.: Sprache gilt dann nur für diese Sitzung.
-    }
     for (const listener of this.listeners) listener(locale);
   }
 
@@ -97,13 +90,8 @@ export class I18n {
   }
 }
 
-export function createI18n(): I18n {
-  let stored: string | null = null;
-  try {
-    stored = localStorage.getItem(STORAGE_KEY);
-  } catch {
-    // Speicher gesperrt: dann eben Browsersprache.
-  }
+/** `stored`: im Speicherstand gemerkte Sprache (Speichern übernimmt main.ts). */
+export function createI18n(stored: string | null = null): I18n {
   return new I18n(
     detectLocale({ search: location.search, stored, languages: navigator.languages }),
   );

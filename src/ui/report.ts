@@ -1,26 +1,23 @@
 import { compactLine, formatDuration, type RoundReport } from '../game/roundStats';
 import type { I18n, MessageKey } from '../i18n';
+import type { SaveStore } from '../save/save';
 
 /**
  * Testbericht am Rundenende: lesbarer Text plus kompakte Code-Zeile.
  * Teilen über das Teilen-Menü des Handys (z. B. WhatsApp), sonst in die Zwischenablage.
  */
 
-const HISTORY_KEY = 'boobastion.playtest.v1';
 const HISTORY_MAX = 30;
 
-/** Speichert die Code-Zeile der Runde lokal und gibt die laufende Rundennummer zurück. */
-export function rememberRound(report: RoundReport): number {
-  try {
-    const raw = localStorage.getItem(HISTORY_KEY);
-    const data = raw ? (JSON.parse(raw) as { count: number; lines: string[] }) : null;
-    const count = (data?.count ?? 0) + 1;
-    const lines = [...(data?.lines ?? []), compactLine(report)].slice(-HISTORY_MAX);
-    localStorage.setItem(HISTORY_KEY, JSON.stringify({ count, lines }));
-    return count;
-  } catch {
-    return 1;
-  }
+/** Merkt sich die Code-Zeile der Runde im Speicherstand und gibt die laufende Rundennummer zurück. */
+export function rememberRound(report: RoundReport, save: SaveStore): number {
+  let count = 1;
+  save.update((d) => {
+    d.playtest.count++;
+    d.playtest.lines = [...d.playtest.lines, compactLine(report)].slice(-HISTORY_MAX);
+    count = d.playtest.count;
+  });
+  return count;
 }
 
 export function reportText(r: RoundReport, i18n: I18n, round: number): string {
