@@ -2,7 +2,7 @@
 
 Tower-Defense-Spiel, in dem du ein Spukhaus bist und Eindringlinge vertreibst. Browser (Handy und PC), später eventuell Steam.
 
-Konzept und Entwicklungsplan liegen als Claude-Dokumente im Projekt.
+**Roter Faden:** [`docs/boo-bastion-gesamtkonzept.md`](docs/boo-bastion-gesamtkonzept.md) enthält Vision, Setting, Mechaniken, Grafik, Technik, Entscheidungslog, Roadmap und offene Fragen. Wer am Projekt arbeitet, liest es zuerst.
 
 ## Inhalt
 
