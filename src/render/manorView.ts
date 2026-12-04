@@ -31,6 +31,8 @@ import type { Game, GameEvent, Haunt, Visitor } from '../game/simulation';
 import { SCARE_TYPES, type MapDef, type ScareType, type VisitorDef } from '../game/types';
 import { drawIcon, SCARE_COLORS } from '../ui/icons';
 import { drawMirror, MIRROR } from '../ui/mirror';
+import { furnish } from '../game/rooms';
+import { buildRooms, type RoomVisuals } from './roomView';
 
 /**
  * Grafik der Graubox: baut das Herrenhaus aus einfachen Formen und zeigt den
@@ -121,6 +123,7 @@ export class ManorView {
   private hiddenVisitor: number | null = null;
   /** Hinweis-Ring der Einführung auf einem Bauplatz */
   private readonly coachRing: Mesh;
+  private rooms: RoomVisuals | null = null;
 
   constructor(
     private readonly game: Game,
@@ -189,29 +192,6 @@ export class ManorView {
     ground.receiveShadow = true;
     this.scene.add(ground);
 
-    for (const room of map.rooms) {
-      const tex = canvasTexture(128, 128, (g) => {
-        g.fillStyle = room.floor;
-        g.fillRect(0, 0, 128, 128);
-        g.fillStyle = 'rgba(0,0,0,0.25)';
-        for (let i = 0; i < 4; i++) g.fillRect(0, i * 32, 128, 2);
-        g.fillRect(64, 0, 2, 32);
-        g.fillRect(16, 32, 2, 32);
-        g.fillRect(96, 64, 2, 32);
-        g.fillRect(40, 96, 2, 32);
-      });
-      tex.wrapS = tex.wrapT = 1000; // RepeatWrapping
-      tex.repeat.set(room.w / 2, room.d / 2);
-      const floor = new Mesh(
-        new PlaneGeometry(room.w, room.d),
-        new MeshToonMaterial({ map: tex, gradientMap: this.gradientMap }),
-      );
-      floor.rotation.x = -Math.PI / 2;
-      floor.position.set(room.x + room.w / 2, 0, room.z + room.d / 2);
-      floor.receiveShadow = true;
-      this.scene.add(floor);
-    }
-
     // Laufweg als dezenter Teppich, damit man sieht, wo die Besucher gehen
     const runner = this.mat(0x5a1820);
     const pts = map.path;
@@ -274,22 +254,13 @@ export class ManorView {
       }
     }
 
-    // ein paar Möbelklötze für die Stimmung (keine Spielwirkung)
-    const wood = this.mat(0x3a281c);
-    const sofa = this.mat(0x6e1c26);
-    const deco: [number, number, number, number, number, Mesh['material']][] = [
-      [15.2, 4.5, 0.8, 0.5, 2, sofa], // Salon: Sofa
-      [7, 2.35, 4.5, 2.0, 0.5, wood], // Bibliothek: Regal
-      [4.35, 4.5, 0.5, 2.0, 2.2, wood], // Bibliothek: Regal
-      [7, 12.8, 3, 0.75, 1.1, wood], // Speisesaal: Tafel
-      [15.5, 12.8, 0.6, 1.0, 0.6, wood], // Halle: Garderobe
-    ];
-    for (const [x, z, w, h, d, m] of deco) {
-      const mesh = new Mesh(new BoxGeometry(w, h, d), m);
-      mesh.position.set(x, h / 2, z);
-      mesh.castShadow = mesh.receiveShadow = true;
-      this.scene.add(mesh);
-    }
+    // Individuelle Räume: Boden, Tapete, Möbel, Licht (src/render/roomView.ts)
+    this.rooms = buildRooms(
+      this.scene,
+      furnish(map, this.game.seed),
+      (o) => new MeshToonMaterial({ ...o, gradientMap: this.gradientMap }),
+      this.game.seed,
+    );
   }
 
   private buildHeart(map: MapDef): PointLight {
@@ -711,6 +682,7 @@ export class ManorView {
       this.coachRing.scale.setScalar(1 + p * 0.6);
       (this.coachRing.material as MeshBasicMaterial).opacity = 1 - p;
     }
+    this.rooms?.update(this.time);
     this.heartFlash = Math.max(0, this.heartFlash - dt * 2.5);
     this.redrawMirror();
     // Je zerbrochener der Spiegel, desto schwächer und unruhiger flackert sein Schimmer

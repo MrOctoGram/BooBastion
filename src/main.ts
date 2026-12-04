@@ -65,7 +65,9 @@ if (!supportsWebGL()) {
 }
 
 function newGame(): Game {
-  const game = new Game(MISSIONS['herrenhaus-1']!);
+  // ?haus=123 zeigt immer dieselbe Einrichtung (zum Vergleichen und für Fehlerberichte)
+  const seed = params.has('haus') ? Number(params.get('haus')) : undefined;
+  const game = new Game(MISSIONS['herrenhaus-1']!, { seed });
   if (stressCount > 0) {
     // Leistungstest: viele Besucher, Haus kann nicht verlieren
     game.endless = true;

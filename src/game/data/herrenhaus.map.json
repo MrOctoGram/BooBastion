@@ -1,11 +1,11 @@
 {
   "id": "herrenhaus",
   "rooms": [
-    { "id": "hall", "x": 10, "z": 8, "w": 6, "d": 6, "floor": "#5a4a3c" },
-    { "id": "salon", "x": 10, "z": 2, "w": 6, "d": 6, "floor": "#4a3526" },
-    { "id": "library", "x": 4, "z": 2, "w": 6, "d": 6, "floor": "#3d3328" },
-    { "id": "dining", "x": 4, "z": 8, "w": 6, "d": 6, "floor": "#4f3a2a" },
-    { "id": "gallery", "x": 0, "z": 8, "w": 4, "d": 6, "floor": "#3a2a30" }
+    { "id": "hall", "kind": "hall", "x": 10, "z": 8, "w": 6, "d": 6 },
+    { "id": "salon", "kind": "salon", "x": 10, "z": 2, "w": 6, "d": 6 },
+    { "id": "library", "kind": "library", "x": 4, "z": 2, "w": 6, "d": 6 },
+    { "id": "kitchen", "kind": "kitchen", "x": 4, "z": 8, "w": 6, "d": 6 },
+    { "id": "gallery", "kind": "gallery", "x": 0, "z": 8, "w": 4, "d": 6 }
   ],
   "walls": [
     { "from": [4, 2], "to": [16, 2], "kind": "outer" },

@@ -130,9 +130,12 @@ export class Game {
   private events: GameEvent[] = [];
   /** Endlos-Modus für den Leistungstest: Besucher kommen immer wieder */
   endless = false;
+  /** Zufallszahl dieser Nacht: bestimmt, wie die Räume eingerichtet sind (src/game/rooms.ts) */
+  readonly seed: number;
 
-  constructor(mission: MissionDef) {
+  constructor(mission: MissionDef, options: { seed?: number } = {}) {
     this.mission = mission;
+    this.seed = options.seed ?? Math.floor(Math.random() * 2 ** 31);
     const map = MAPS[mission.map];
     if (!map) throw new Error(`Unbekannte Karte: ${mission.map}`);
     this.map = map;
