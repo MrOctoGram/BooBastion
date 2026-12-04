@@ -8,7 +8,7 @@ Dieses Dokument ist der rote Faden für das Projekt. Es beschreibt nur den **akt
 
 ## 1. Vision in drei Sätzen
 
-Du bist die Seele eines Hauses, in dem alte Geister wohnen, mitten in einer heutigen Stadt. Nachts dringen Maklerinnen, Influencer, Handwerker, Gutachter und Mutproben-Kids ein und wollen bis zu deinem Herz. Du verjagst sie mit Spuk durch Möbel, Gemäuer und moderne Technik, bevor sie es erreichen.
+Du bist **Gräfin Wispelstein**, die seit 1890 in ihrem Herrenhaus spukt, mitten in einer heutigen Stadt. Nachts dringen Maklerinnen, Influencer, Handwerker, Gutachter und Mutproben-Kids ein und wollen bis zu deinem Spiegel. Mit deinem Gesinde aus Spukwesen verjagst du sie durch Möbel, Gemäuer und moderne Technik, bevor sie ihn zerschlagen.
 
 **Genre:** Tower Defense mit Wellen, Laufwegen und einem Deck pro Mission.
 **Plattformen:** Browser auf Handy und PC, langfristig Steam.
@@ -31,7 +31,9 @@ Jede neue Idee muss mindestens eine Säule stärken, sonst kommt sie auf die Ide
 
 Nebelfurt ist eine heutige Stadt. Der Immobilienkonzern **„Glanz & Beton“** kauft Viertel für Viertel auf, um zu sanieren, zu verkaufen oder abzureißen. Doch in jedem Haus schlafen Geister aus der Zeit, in der es gebaut wurde. Dein **Herrenhaus Wispelstein** erwacht als Erstes und weckt nach und nach die Häuser der anderen Viertel.
 
-**Geister aus der Bauzeit:** Die Geister eines Hauses stammen aus seiner Bauzeit. Im Herrenhaus spukt die Gräfin von 1890, im Altbau das Dienstmädchen von 1910, im Plattenbau der Hausmeister von 1975. Das Smart Home ist neu, steht aber auf altem Grund: Dort spukt das Kind vom zugeschütteten Dorfbrunnen. Jedes Viertel schaltet so einen neuen Geist mit eigenen Fähigkeiten frei.
+**Die Gräfin als Hauptfigur:** Die Spielerin oder der Spieler ist die Gräfin. Die Spukwesen sind ihr Gesinde, das sie befehligt. Ihr Spiegel ist ihr Anker im Haus: Zerspringt er, verliert sie den Halt und die Nacht ist verloren. In jedem befreiten Viertel gewinnt sie den Geist des Hauses als Verbündeten (Dienstmädchen, Hausmeister, Brunnenkind) und hilft ihm, sein eigenes Herz-Objekt zu verteidigen. Das App-Icon zeigt sie in ihrem gesprungenen Spiegel.
+
+**Geister aus der Bauzeit:** Die Geister eines Hauses stammen aus seiner Bauzeit. Im Herrenhaus spukt die Gräfin von 1890 (deine Figur), im Altbau das Dienstmädchen von 1910, im Plattenbau der Hausmeister von 1975. Das Smart Home ist neu, steht aber auf altem Grund: Dort spukt das Kind vom zugeschütteten Dorfbrunnen. Jedes Viertel schaltet so einen neuen Geist mit eigenen Fähigkeiten frei.
 
 **Ambiente:** Die Stimmung darf bewusst an klassische Spukhaus-Spiele erinnern. Namen, Figuren, Orte, Begriffe und Optik sind aber vollständig eigen. Wir übernehmen nur die allgemeine Idee, dass Menschen unterschiedliche Ängste haben.
 
@@ -41,7 +43,7 @@ Jedes Viertel hat einen eigenen Haustyp. Er bestimmt Grundriss, Besucher, Spukst
 
 | Viertel und Haus | Status | Typische Besucher | Passender Spuk | Besondere Regel | Herz |
 |---|---|---|---|---|---|
-| **Stadtrand: altes Herrenhaus** (Heimat) | **Release 1** | Maklerin mit Kaufinteressenten, Erbschaftsverwalter, Geisterjäger mit Kamera, Hochzeitsgesellschaft, Denkmalpflegerin | Ahnenporträts mit folgenden Augen, Ritterrüstung, Hausorgel, Kronleuchter, Kamin, Dienstbotenklingeln | **Geheimgänge:** Geister wechseln blitzschnell zwischen verbundenen Räumen. Zweiter Weg durch den Dienstbotentrakt. Das Klingelbrett zeigt, wo Besucher sind | Ahnenbild der Gräfin |
+| **Stadtrand: altes Herrenhaus** (Heimat) | **Release 1** | Maklerin mit Kaufinteressenten, Erbschaftsverwalter, Geisterjäger mit Kamera, Hochzeitsgesellschaft, Denkmalpflegerin | Ahnenporträts mit folgenden Augen, Ritterrüstung, Hausorgel, Kronleuchter, Kamin, Dienstbotenklingeln | **Geheimgänge:** Geister wechseln blitzschnell zwischen verbundenen Räumen. Zweiter Weg durch den Dienstbotentrakt. Das Klingelbrett zeigt, wo Besucher sind | Spiegel der Gräfin |
 | **Neubaugebiet: Smart Home** | **Release 1** | Junge Familie, Smart-Home-Techniker, Nachbar mit Türkamera, Lieferdienst, Babysitterin | Sprachassistent, smarte Lampen, Saugroboter, Rollläden, Kühlschrank-Display, Babyfon, Fernseher | **Vernetzung:** Wer den Smart-Hub übernimmt, löst mehrere Geräte gleichzeitig aus (Kettenspuk). Der Techniker kann den Hub zurücksetzen. Fällt der Strom aus, ist alles dunkel, aber auch alle Geräte still | Alter Brunnen im Garten |
 | **Studentenwohnheim** | Favorit für Haus 3 | noch offen | noch offen | noch offen | noch offen |
 | **Altstadt: Altbau-Mietshaus** (4 Etagen) | später | Neue Mieter, WG-Studis, Hausverwaltung, Mutproben-Kids, Paketbote | Knarzende Dielen, klopfende Heizungsrohre, Treppenhauslicht mit Zeitschaltuhr, Gegensprechanlage, Briefkästen | **Etagen:** Treppenhaus als Nadelöhr. Lärm wirkt auch eine Etage tiefer. Schlafende Mieter wachen auf und werden selbst zu Besuchern | Standuhr der Hausmeisterwohnung |
@@ -241,7 +243,7 @@ Zwischen den Missionen bist du in deinem **Herrenhaus Wispelstein**, deiner Heim
 **Zwei Währungen:** Gerümpel (aus jeder Mission, für Räume und Spezialisierungen) und Legenden bzw. Sterne (bis zu 3 pro Mission und Spukstufe, öffnen Viertel, Herausforderungen und Spukstufen).
 
 1. **Herrenhaus ausbauen:** Jeder Raum schaltet vor allem neue Möglichkeiten frei, etwa eine Familie von Spukwesen, das Bestiarium oder den 6. Platz im Hausbuch. Wertebonis sind klein und gedeckelt.
-2. **Herzen sammeln:** Jedes gerettete Haus schenkt sein Herz. Herzen sind Helden mit eigener Spielweise (Ahnenbild der Gräfin, Alter Brunnen usw.).
+2. **Herzen sammeln:** Jedes gerettete Haus schenkt sein Herz. Herzen sind Helden mit eigener Spielweise (Spiegel der Gräfin, Alter Brunnen usw.). Die Geister der befreiten Häuser ziehen als Verbündete der Gräfin ins Herrenhaus.
 3. **Meisterschaften:** Jedes Spukwesen hat drei kleine Aufgaben. Sie schalten zwei alternative Spezialisierungen und eine Kosmetik frei.
 4. **Neue Spukwesen anwerben:** Nicht im Shop, sondern für Taten, etwa „Gewinne eine Nacht nur mit Laut“.
 5. **Bestiarium:** Eine Seite pro Besuchertyp mit Ängsten, Vorlieben und Notizen.
@@ -407,6 +409,7 @@ Getestet wird laufend mit Toms Bekanntenkreis über die Web-Vorschau. Nach jeder
 | 04.12.2026 | **Räume mit festem Typ** und zufälliger Einrichtung pro Nacht. Selbst gestalten erst später über Freischaltungen. Speisesaal wird Küche |
 | 04.12.2026 | **Spuk passt zum Raum:** ×1,25 im passenden, ×0,65 im fremden Raum (überall baubar). Neues Spukwesen Fliegendes Geschirr für die Küche |
 | 04.12.2026 | **Kein Mutbalken mehr:** sichtbare Angst über Körpersprache, Blase und Herzschlag; genaue Werte per Halten oder Zeigen |
+| 04.12.2026 | **Die Gräfin ist die Hauptfigur:** Man spielt Gräfin Wispelstein, die ihr Haus verteidigt; ihr Spiegel ist ihr Anker. Neues App-Icon: die Gräfin im gesprungenen Spiegel (Tom wählte es statt Villa oder Gräfin vor der Villa) |
 
 ---
 

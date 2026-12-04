@@ -1,7 +1,7 @@
 // Service Worker für Boo Bastion.
 // Alles zuerst aus dem Netz (neue Versionen kommen sofort an), ohne Netz aus dem Speicher.
 // Ausnahme: gebaute Dateien mit Hash im Namen (assets/index-abc123.js) zuerst aus dem Speicher.
-const CACHE = 'boobastion-v1';
+const CACHE = 'boobastion-v2';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', (event) => {
