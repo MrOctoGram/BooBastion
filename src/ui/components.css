@@ -17,6 +17,8 @@
   border: 1px solid var(--c-line);
   border-radius: var(--radius-md);
   background: var(--c-surface-2);
+  background-image: linear-gradient(#ffffff0a, #0000 45%, #00000040);
+  box-shadow: var(--frame);
   color: var(--c-ink);
   font: inherit;
   font-size: var(--fs-md);
@@ -60,10 +62,17 @@
 }
 
 .btn-primary {
-  border-color: var(--c-accent-hi);
+  border-color: var(--c-brass);
   background: var(--c-accent);
+  background-image: linear-gradient(#ffffff1f, #0000 45%, #0000004d);
+  box-shadow:
+    inset 0 0 0 1px #000,
+    inset 0 0 0 2px #6e0f1e,
+    0 0 16px #a3162c66;
   color: #fff;
-  font-weight: 700;
+  font-family: var(--font-display);
+  letter-spacing: 0.06em;
+  text-shadow: 0 1px 0 #000;
 }
 
 @media (hover: hover) {
@@ -141,10 +150,10 @@
   max-height: 100%;
   overflow-y: auto;
   padding: var(--sp-4);
-  border: 1px solid var(--c-line);
+  border: 1px solid var(--c-brass);
   border-radius: var(--radius-lg);
-  background: var(--c-surface-1);
-  box-shadow: var(--shadow-panel);
+  background: radial-gradient(ellipse at 50% 0%, #241b16, var(--c-surface-1) 70%);
+  box-shadow: var(--frame), var(--shadow-panel);
   text-align: left;
   animation: panel-in var(--dur-slow) var(--ease-back);
 }
@@ -157,7 +166,24 @@
 .panel h2 {
   margin: 0 0 var(--sp-2);
   font: var(--fs-xl) / 1.15 var(--font-display);
-  letter-spacing: 0.02em;
+  letter-spacing: 0.04em;
+  color: var(--c-brass-hi);
+}
+
+/* Zierlinie unter Überschriften: Messing mit Raute in der Mitte */
+.panel h2::after {
+  content: '';
+  display: block;
+  height: 7px;
+  margin-top: 6px;
+  background:
+    linear-gradient(45deg, transparent 40%, var(--c-brass) 40% 60%, transparent 60%) center / 7px
+      7px no-repeat,
+    linear-gradient(var(--c-line), var(--c-line)) center / 100% 1px no-repeat;
+}
+
+.panel.center h2::after {
+  margin-inline: 15%;
 }
 
 .panel p {
@@ -223,7 +249,8 @@
   border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
   border-top: 3px solid var(--c);
   border-radius: var(--radius-md);
-  background: var(--c-surface-2);
+  background: linear-gradient(#211915, #140f0d);
+  box-shadow: var(--frame);
   color: var(--c-ink);
   font: inherit;
   text-align: left;

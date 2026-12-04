@@ -19,6 +19,7 @@ export const ICON_PATHS = {
   pause: 'M6 4h4v16H6zM14 4h4v16h-4z',
   play: 'M7 4v16l13-8z',
   fast: 'M2 5v14l9-7zM12 5v14l9-7z',
+  door: 'M5 22V9a7 7 0 0 1 14 0v13h-2V9.2A5 5 0 0 0 7 9.2V22zm4-1V10.5a3 3 0 0 1 6 0V21zm4.2-6.2a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8z',
   book: 'M4 3h11a3 3 0 0 1 3 3v15H7a3 3 0 0 1-3-3zm3 15h9v-2H7a1 1 0 0 0 0 2zM8 7v2h7V7zm0 4v2h5v-2z',
 } as const;
 

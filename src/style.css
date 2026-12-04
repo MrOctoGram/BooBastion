@@ -73,25 +73,110 @@ body {
   background: var(--c-accent);
 }
 
-.stats {
+/* ---------- Haus: Spiegel der Gräfin, Schauder, Spukenergie ---------- */
+.house {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  align-items: flex-start;
+  gap: var(--sp-2);
 }
 
-.hud-buttons {
+/* Der Spiegel ersetzt die Lebenspunkte: Risse statt Zahl */
+.mirror {
+  position: relative;
+  display: block;
+  width: 76px;
+  pointer-events: auto;
+  filter: drop-shadow(0 4px 8px #000c);
+  transform-origin: 50% 0;
+}
+
+.mirror-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Im heilen Spiegel wandert ein leiser Lichtschimmer */
+.mirror .mirror-shine {
+  animation: shine 5s ease-in-out infinite;
+}
+
+@keyframes shine {
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.mirror.hurt {
+  animation: mirror-hit 0.5s ease-out;
+}
+
+@keyframes mirror-hit {
+  0% {
+    filter: drop-shadow(0 0 14px #fff) brightness(1.8);
+  }
+  25% {
+    rotate: -6deg;
+  }
+  50% {
+    rotate: 4deg;
+  }
+  75% {
+    rotate: -2deg;
+  }
+}
+
+.house-values {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--sp-2);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding-top: 4px;
+}
+
+.house-name {
+  font: var(--fs-xs) / 1 var(--font-display);
+  letter-spacing: 0.08em;
+  color: var(--c-brass-hi);
+}
+
+/* Messingschild: kleine Anzeige mit Doppelrahmen */
+.plaque {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 104px;
+  min-height: 30px;
+  padding: 2px 10px 2px 8px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius-md);
+  background: linear-gradient(#1d1613, #0f0b09);
+  box-shadow: var(--frame);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+
+.plaque b {
+  font-size: var(--fs-lg);
+}
+
+.plaque.bump {
+  animation: bump 0.35s var(--ease-back);
 }
 
 .energy .bar {
   position: relative;
-  width: 56px;
-  height: 8px;
-  border-radius: 4px;
-  background: var(--c-line-soft);
+  width: 64px;
+  height: 7px;
+  border: 1px solid #000;
+  border-radius: 1px;
+  background: #0a1414;
+  box-shadow: 0 0 0 1px var(--c-line);
   overflow: hidden;
 }
 
@@ -99,8 +184,172 @@ body {
   position: absolute;
   inset: 0 auto 0 0;
   width: 0;
-  background: var(--c-energy);
+  background: linear-gradient(90deg, #1f7f78, var(--c-energy));
+  box-shadow: 0 0 8px var(--c-energy);
   transition: width var(--dur-slow) var(--ease-out);
+}
+
+/* ---------- Die Nacht: Uhrzeit, Mond auf der Bahn, Morgengrauen ---------- */
+.night {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius-md);
+  background: linear-gradient(#1a1411, #0e0a09);
+  box-shadow: var(--frame);
+  pointer-events: auto;
+}
+
+.night-time {
+  min-width: 3.2em;
+  font: var(--fs-lg) / 1 var(--font-display);
+  letter-spacing: 0.04em;
+  color: var(--c-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.night-track {
+  position: relative;
+  width: clamp(90px, 18vw, 220px);
+  height: 18px;
+}
+
+.night-track::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  background: linear-gradient(90deg, #24183a, #3a2c55 60%, #c9935a);
+  box-shadow: 0 1px 0 #000;
+}
+
+.night-ticks {
+  position: absolute;
+  inset: 0;
+}
+
+.night-ticks i {
+  position: absolute;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border: 1px solid #000;
+  rotate: 45deg;
+  background: #3b3040;
+}
+
+.night-ticks i.done {
+  background: var(--c-brass);
+}
+
+.night-moon {
+  position: absolute;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff8e6, #cfc6b0 60%, #8d846f);
+  box-shadow:
+    0 0 0 1px #000,
+    0 0 10px #fff4d0aa;
+  transition: left 1.2s var(--ease-out);
+}
+
+.night-dawn {
+  font-size: var(--fs-xs);
+  color: #c9935a;
+  white-space: nowrap;
+}
+
+/* ---------- Tür: nächster Besuch und Einlass ---------- */
+.door {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--sp-2);
+}
+
+.next-visit {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 300px;
+  padding: 6px 10px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius-md);
+  background: var(--c-glass);
+  box-shadow: var(--frame);
+  pointer-events: auto;
+}
+
+.next-visit:empty {
+  display: none;
+}
+
+.next-visit .nv-head {
+  font: var(--fs-xs) / 1.1 var(--font-display);
+  letter-spacing: 0.08em;
+  color: var(--c-brass-hi);
+}
+
+.visit-line {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.visit-line + .visit-line {
+  padding-top: 4px;
+  border-top: 1px solid var(--c-line-soft);
+}
+
+.visit-faces {
+  display: flex;
+  flex: none;
+}
+
+.visit-faces img {
+  width: 26px;
+  height: 40px;
+  margin-right: -8px;
+  object-fit: contain;
+  object-position: bottom;
+  filter: drop-shadow(0 0 1px #000);
+}
+
+.visit-faces .more {
+  align-self: flex-end;
+  margin-left: 8px;
+  font-size: var(--fs-xs);
+  color: var(--c-ink-muted);
+}
+
+.visit-text strong {
+  display: block;
+  font-size: var(--fs-sm);
+  line-height: 1.15;
+}
+
+.visit-text small {
+  display: block;
+  font-size: var(--fs-xs);
+  line-height: 1.2;
+  color: var(--c-ink-muted);
+}
+
+.visit-time {
+  flex: none;
+  min-width: 3em;
+  font: var(--fs-sm) / 1 var(--font-display);
+  color: var(--c-brass-hi);
 }
 
 .hint {
@@ -131,10 +380,10 @@ body {
   max-width: 900px;
   margin: 0 auto;
   padding: var(--sp-2) 10px 10px;
-  border: 1px solid var(--c-line);
+  border: 1px solid var(--c-brass);
   border-radius: var(--radius-lg);
-  background: #120f15f2;
-  box-shadow: var(--shadow-panel);
+  background: radial-gradient(ellipse at 50% 0%, #231a15f5, #120d0bf5 70%);
+  box-shadow: var(--frame), var(--shadow-panel);
   animation: sheet-in var(--dur-slow) var(--ease-out);
 }
 
@@ -160,7 +409,8 @@ body {
 .sheet h2 {
   margin: 0;
   font: var(--fs-lg) / 1.1 var(--font-display);
-  letter-spacing: 0.03em;
+  letter-spacing: 0.04em;
+  color: var(--c-brass-hi);
 }
 
 .sheet-detail {
@@ -268,6 +518,57 @@ body {
   color: var(--c-ink);
 }
 
+/* ---------- Gästebuch ---------- */
+.guestbook {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--sp-2) var(--sp-5);
+}
+
+.guestbook h3 {
+  margin: var(--sp-2) 0 var(--sp-1);
+  font: var(--fs-md) / 1.1 var(--font-display);
+  letter-spacing: 0.06em;
+  color: var(--c-brass-hi);
+}
+
+.schedule {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.schedule li {
+  padding: 5px 0;
+  border-bottom: 1px solid var(--c-line-soft);
+}
+
+.schedule li.past {
+  opacity: 0.4;
+}
+
+.schedule li.now {
+  margin: 0 -6px;
+  padding-inline: 6px;
+  border: 1px solid var(--c-brass);
+  background: #b8966014;
+}
+
+.schedule .visit-line + .visit-line {
+  border-top: 0;
+}
+
+.schedule .dawn {
+  color: #c9935a;
+  font-family: var(--font-display);
+  letter-spacing: 0.04em;
+}
+
+.schedule .dawn .visit-time {
+  display: inline-block;
+  color: #c9935a;
+}
+
 /* ---------- Pause ---------- */
 .panel.pause-panel {
   width: min(760px, 100%);
@@ -334,6 +635,24 @@ body {
 
 .end-best {
   font-size: var(--fs-sm);
+}
+
+.end-mirror {
+  width: 64px;
+  flex: none;
+}
+
+#end-stats {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+}
+
+.float.panic {
+  font: var(--fs-md) / 1 var(--font-display);
+  letter-spacing: 0.06em;
+  color: var(--c-loud);
 }
 
 .end-best:empty,
@@ -491,6 +810,25 @@ body {
     min-height: 32px;
     padding: 2px 8px;
   }
+  .mirror {
+    width: 54px;
+  }
+  .house-name,
+  .night-dawn,
+  .visit-text small {
+    display: none;
+  }
+  .plaque {
+    min-height: 26px;
+  }
+  .night {
+    min-height: 32px;
+    padding: 2px 8px;
+  }
+  .next-visit {
+    max-width: 240px;
+    padding: 4px 8px;
+  }
   .hud .btn:not(.btn-lg) {
     padding: 6px 10px;
   }
@@ -605,27 +943,9 @@ body {
   animation: bump 0.35s var(--ease-back);
 }
 
-.chip.hurt {
-  animation: hurt 0.45s ease-out;
-}
-
 @keyframes bump {
   40% {
     transform: scale(1.12);
-  }
-}
-
-@keyframes hurt {
-  0% {
-    background: #b3122b;
-  }
-  20%,
-  60% {
-    transform: translateX(-3px);
-  }
-  40%,
-  80% {
-    transform: translateX(3px);
   }
 }
 
@@ -647,7 +967,9 @@ body {
 }
 
 [data-motion='reduced'] .chip.bump,
-[data-motion='reduced'] .chip.hurt,
+[data-motion='reduced'] .plaque.bump,
+[data-motion='reduced'] .mirror.hurt,
+[data-motion='reduced'] .mirror .mirror-shine,
 [data-motion='reduced'] .rotate-icon,
 [data-motion='reduced'] .coach,
 [data-motion='reduced'] .coach-target,

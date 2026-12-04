@@ -200,17 +200,20 @@ export const RECIPES: Record<SoundId, (s: SynthContext) => void> = {
     o.frequency.exponentialRampToValueAtTime(35 * s.pitch, s.t + 0.5);
   },
   heart: (s) => {
-    // Herzschlag, zweimal, mit dissonantem Nachhall
-    for (const [dt, peak] of [
-      [0, 0.9],
-      [0.22, 0.6],
-    ] as const) {
-      const g = env(s, peak, 0.005, 0.18, s.t + dt);
-      const o = osc(s, 'sine', 70, g, s.t + dt, s.t + dt + 0.2);
-      o.frequency.exponentialRampToValueAtTime(38, s.t + dt + 0.18);
-    }
-    const g3 = env(s, 0.12, 0.05, 0.9);
-    const lp = filter(s, 'lowpass', 800, 1, g3);
+    // Der Spiegel der Gräfin bekommt einen Riss: dumpfer Schlag, scharfes Knacken, Glasklirren
+    const g = env(s, 0.7, 0.004, 0.25);
+    const o = osc(s, 'sine', 80, g, s.t, s.t + 0.3);
+    o.frequency.exponentialRampToValueAtTime(40, s.t + 0.25);
+    const crack = env(s, 0.5, 0.001, 0.09);
+    noiseSrc(s, filter(s, 'highpass', 2500, 1.5, crack), s.t, s.t + 0.12);
+    [2637, 3520, 3136, 4186].forEach((f, i) => {
+      const at = s.t + 0.03 + i * 0.045;
+      const gi = env(s, 0.07, 0.002, 0.35, at);
+      osc(s, 'sine', f, gi, at, at + 0.4);
+    });
+    // leiser, unheimlicher Nachhall
+    const g3 = env(s, 0.08, 0.05, 0.9);
+    const lp = filter(s, 'lowpass', 900, 1, g3);
     osc(s, 'sawtooth', 185, lp, s.t, s.t + 1);
     osc(s, 'sawtooth', 196, lp, s.t, s.t + 1);
   },

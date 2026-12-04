@@ -4,38 +4,245 @@
   "startShivers": 150,
   "houseHealth": 20,
   "waveBonus": 25,
+  "dawn": "03:00",
   "waves": [
-    [{ "visitor": "kids", "count": 6, "interval": 1.6, "delay": 0 }],
-    [
-      { "visitor": "kids", "count": 4, "interval": 1.4, "delay": 0 },
-      { "visitor": "agent", "count": 2, "interval": 3, "delay": 4 }
-    ],
-    [
-      { "visitor": "agent", "count": 3, "interval": 2.5, "delay": 0 },
-      { "visitor": "kids", "count": 5, "interval": 1, "delay": 5 }
-    ],
-    [
-      { "visitor": "handyman", "count": 2, "interval": 4, "delay": 0 },
-      { "visitor": "kids", "count": 5, "interval": 1.2, "delay": 2 }
-    ],
-    [
-      { "visitor": "influencer", "count": 4, "interval": 2, "delay": 0 },
-      { "visitor": "agent", "count": 2, "interval": 2.5, "delay": 6 }
-    ],
-    [
-      { "visitor": "handyman", "count": 3, "interval": 3, "delay": 0 },
-      { "visitor": "influencer", "count": 4, "interval": 1.8, "delay": 3 }
-    ],
-    [
-      { "visitor": "kids", "count": 8, "interval": 0.8, "delay": 0 },
-      { "visitor": "agent", "count": 3, "interval": 2, "delay": 3 },
-      { "visitor": "handyman", "count": 2, "interval": 3, "delay": 8 }
-    ],
-    [
-      { "visitor": "handyman", "count": 4, "interval": 2.5, "delay": 0 },
-      { "visitor": "influencer", "count": 5, "interval": 1.5, "delay": 2 },
-      { "visitor": "agent", "count": 4, "interval": 1.8, "delay": 6 },
-      { "visitor": "kids", "count": 8, "interval": 0.7, "delay": 10 }
-    ]
+    {
+      "time": "19:30",
+      "visits": [
+        {
+          "occasion": "dare",
+          "delay": 0,
+          "members": [
+            {
+              "visitor": "kids",
+              "count": 4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "time": "20:00",
+      "visits": [
+        {
+          "occasion": "viewing",
+          "delay": 0,
+          "members": [
+            {
+              "visitor": "agent",
+              "count": 1
+            },
+            {
+              "visitor": "couple",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "occasion": "dare",
+          "delay": 9,
+          "members": [
+            {
+              "visitor": "kids",
+              "count": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "time": "21:00",
+      "visits": [
+        {
+          "occasion": "repair",
+          "delay": 0,
+          "members": [
+            {
+              "visitor": "handyman",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "occasion": "viewing",
+          "delay": 6,
+          "members": [
+            {
+              "visitor": "agent",
+              "count": 1
+            },
+            {
+              "visitor": "couple",
+              "count": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "time": "22:00",
+      "visits": [
+        {
+          "occasion": "stream",
+          "delay": 0,
+          "members": [
+            {
+              "visitor": "influencer",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "occasion": "dare",
+          "delay": 5,
+          "members": [
+            {
+              "visitor": "kids",
+              "count": 6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "time": "23:00",
+      "visits": [
+        {
+          "occasion": "emergency",
+          "delay": 0,
+          "members": [
+            {
+              "visitor": "handyman",
+              "count": 2
+            }
+          ]
+        },
+        {
+          "occasion": "stream",
+          "delay": 4,
+          "members": [
+            {
+              "visitor": "influencer",
+              "count": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "time": "00:00",
+      "visits": [
+        {
+          "occasion": "dare",
+          "delay": 0,
+          "members": [
+            {
+              "visitor": "kids",
+              "count": 6
+            }
+          ]
+        },
+        {
+          "occasion": "stream",
+          "delay": 6,
+          "members": [
+            {
+              "visitor": "influencer",
+              "count": 2
+            }
+          ]
+        },
+        {
+          "occasion": "emergency",
+          "delay": 12,
+          "members": [
+            {
+              "visitor": "handyman",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "time": "01:00",
+      "visits": [
+        {
+          "occasion": "stream",
+          "delay": 0,
+          "members": [
+            {
+              "visitor": "influencer",
+              "count": 3
+            }
+          ]
+        },
+        {
+          "occasion": "emergency",
+          "delay": 5,
+          "members": [
+            {
+              "visitor": "handyman",
+              "count": 2
+            }
+          ]
+        },
+        {
+          "occasion": "dare",
+          "delay": 9,
+          "members": [
+            {
+              "visitor": "kids",
+              "count": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "time": "02:00",
+      "visits": [
+        {
+          "occasion": "crew",
+          "delay": 0,
+          "members": [
+            {
+              "visitor": "handyman",
+              "count": 3
+            }
+          ]
+        },
+        {
+          "occasion": "stream",
+          "delay": 3,
+          "members": [
+            {
+              "visitor": "influencer",
+              "count": 3
+            }
+          ]
+        },
+        {
+          "occasion": "dare",
+          "delay": 8,
+          "members": [
+            {
+              "visitor": "kids",
+              "count": 6
+            }
+          ]
+        },
+        {
+          "occasion": "emergency",
+          "delay": 13,
+          "members": [
+            {
+              "visitor": "handyman",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    }
   ]
 }

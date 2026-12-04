@@ -3,6 +3,7 @@ import { Game } from './game/simulation';
 import { createI18n } from './i18n';
 import { attachCameraControls } from './engine/cameraControls';
 import { IsoCamera } from './engine/isoCamera';
+import { VisitorCamera, type ViewCamera } from './engine/viewCamera';
 import { createRenderer, supportsWebGL, watchSize } from './engine/renderer';
 import { ManorView } from './render/manorView';
 import { GameUi } from './ui/gameUi';
@@ -118,11 +119,26 @@ function start(container: HTMLElement): void {
 
   const iso = new IsoCamera({ view: { width: 22, height: 12 }, minZoom: 0.8, maxZoom: 3 });
   iso.lookAt(game.map.focus.x, 0, game.map.focus.z);
+  // Vorbereitung First-Person-Modus: ?blick=besucher folgt dem ersten Besucher im Haus
+  let followed: number | null = null;
+  const visitorCam = new VisitorCamera(() => {
+    let v = game.visitors.find((x) => x.id === followed && x.state !== 'fleeing');
+    if (!v) {
+      v = game.visitors.find((x) => x.state === 'walking');
+      followed = v?.id ?? null;
+      view.setHiddenVisitor(followed);
+    }
+    return v ? { x: v.x, z: v.z, dx: v.dx, dz: v.dz, eye: v.def.height * 0.92 } : null;
+  });
+  const wantsVisitorView = params.get('blick') === 'besucher';
+  /** Aktiver Blickwinkel. Alles Zeichnen und Umrechnen läuft über diese Schnittstelle. */
+  const activeView = (): ViewCamera => (wantsVisitorView && followed !== null ? visitorCam : iso);
   let size = { w: 1, h: 1 };
   watchSize(container, (w, h) => {
     size = { w, h };
     renderer.setSize(w, h, false);
     iso.setAspect(w / Math.max(1, h));
+    visitorCam.setAspect(w / Math.max(1, h));
   });
 
   const ui = new GameUi(game, i18n, {
@@ -158,7 +174,8 @@ function start(container: HTMLElement): void {
       const rect = renderer.domElement.getBoundingClientRect();
       const ndcX = ((cx - rect.left) / rect.width) * 2 - 1;
       const ndcY = -((cy - rect.top) / rect.height) * 2 + 1;
-      ui.handleTapOnSlot(view.pickSlot(ndcX, ndcY, iso.camera));
+      const cam = activeView();
+      if (cam.interactive) ui.handleTapOnSlot(view.pickSlot(ndcX, ndcY, cam.camera));
     },
   );
 
@@ -177,7 +194,7 @@ function start(container: HTMLElement): void {
   const projectTarget = (t: CoachTarget) => {
     if (t.kind !== 'slot' && t.kind !== 'visitor') return null;
     const a = view.anchorOf(t);
-    return a ? view.project(a.x, a.y, a.z, iso.camera, size.w, size.h) : null;
+    return a ? view.project(a.x, a.y, a.z, activeView().camera, size.w, size.h) : null;
   };
 
   const fpsEl = document.getElementById('fps')!;
@@ -263,17 +280,21 @@ function start(container: HTMLElement): void {
     }
     ui.handleEvents(events, (id) => {
       const v = game.visitors.find((x) => x.id === id);
-      return v ? view.project(v.x, v.def.height + 0.5, v.z, iso.camera, size.w, size.h) : null;
+      return v
+        ? view.project(v.x, v.def.height + 0.5, v.z, activeView().camera, size.w, size.h)
+        : null;
     });
     view.update(paused ? 0 : dt * speed * gameSpeed * feel.timeScale);
     ui.update();
+    if (wantsVisitorView) visitorCam.update(dt);
     // Bildschirmwackeln: Kamera kurz versetzen, nach dem Zeichnen zurück
     const shake = feel.shakeOffset();
-    const cam = iso.camera;
+    const cam = activeView().camera;
+    const zoom = 'zoom' in cam ? (cam.zoom as number) : 1;
     const shaking = shake.x !== 0 || shake.y !== 0;
     if (shaking) {
-      camRight.setFromMatrixColumn(cam.matrixWorld, 0).multiplyScalar(shake.x / cam.zoom);
-      camUp.setFromMatrixColumn(cam.matrixWorld, 1).multiplyScalar(shake.y / cam.zoom);
+      camRight.setFromMatrixColumn(cam.matrixWorld, 0).multiplyScalar(shake.x / zoom);
+      camUp.setFromMatrixColumn(cam.matrixWorld, 1).multiplyScalar(shake.y / zoom);
       cam.position.add(camRight).add(camUp);
       cam.updateMatrixWorld();
     }

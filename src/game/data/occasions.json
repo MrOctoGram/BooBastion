@@ -1,0 +1,33 @@
+[
+  {
+    "id": "dare",
+    "panic": 0.35,
+    "spacing": 0.55
+  },
+  {
+    "id": "viewing",
+    "panic": 0.2,
+    "spacing": 0.9,
+    "leaderlessSlow": 0.45
+  },
+  {
+    "id": "repair",
+    "panic": 0,
+    "spacing": 1
+  },
+  {
+    "id": "emergency",
+    "panic": 0.15,
+    "spacing": 1.2
+  },
+  {
+    "id": "crew",
+    "panic": 0.15,
+    "spacing": 1.1
+  },
+  {
+    "id": "stream",
+    "panic": 0.25,
+    "spacing": 1
+  }
+]

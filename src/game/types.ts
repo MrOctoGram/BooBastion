@@ -76,21 +76,50 @@ export interface MapDef {
   focus: Vec2;
 }
 
-export interface SpawnGroup {
+/**
+ * Anlass eines Besuchs (Mutprobe, Hausbesichtigung …). Legt fest, wie sich die Gruppe verhält.
+ * Texte: `occasion.<id>` und `occasion.<id>.note` in den Sprachdateien.
+ */
+export interface OccasionDef {
+  id: string;
+  /** Panik steckt an: Flieht ein Mitglied, verlieren die anderen diesen Anteil ihres vollen Muts */
+  panic: number;
+  /** Abstand in Sekunden, mit dem die Mitglieder hintereinander durch die Tür kommen */
+  spacing: number;
+  /** Flieht das erste Mitglied (die Anführerin), laufen die anderen so viel langsamer (0..1) */
+  leaderlessSlow?: number;
+}
+
+/** Wer in einer Besuchsgruppe mitkommt, in Laufreihenfolge. Das erste Mitglied führt. */
+export interface PartyMember {
   visitor: string;
   count: number;
-  /** Sekunden zwischen zwei Besuchern der Gruppe */
-  interval: number;
-  /** Sekunden nach Wellenstart, bis die Gruppe beginnt */
+}
+
+/** Ein Besuch: eine glaubwürdige Gruppe mit Anlass, die zusammen ins Haus kommt. */
+export interface VisitDef {
+  occasion: string;
+  members: PartyMember[];
+  /** Sekunden nach Beginn der Stunde, bis die Gruppe klopft */
   delay: number;
+}
+
+/** Eine Stunde der Nacht (im Code noch „Welle“): ein oder mehrere Besuche. */
+export interface NightHour {
+  /** Uhrzeit, nur zur Anzeige, z. B. "21:00" */
+  time: string;
+  visits: VisitDef[];
 }
 
 export interface MissionDef {
   id: string;
   map: string;
   startShivers: number;
+  /** Hausfrieden: so viel Störung verträgt das Herz des Hauses */
   houseHealth: number;
-  /** Bonus-Schauder nach jeder überstandenen Welle */
+  /** Bonus-Schauder nach jeder überstandenen Stunde */
   waveBonus: number;
-  waves: SpawnGroup[][];
+  /** Uhrzeit des Morgengrauens (Sieg), nur zur Anzeige */
+  dawn: string;
+  waves: NightHour[];
 }

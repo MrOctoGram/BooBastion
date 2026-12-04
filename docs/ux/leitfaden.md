@@ -48,6 +48,7 @@ Alle Werte stehen in `src/ui/tokens.css`. Neue Farben, Abstände oder Schriftgr�
 | Bedienung  | `--tap-min` (44 px), `--gutter-*`                               | Gutter berücksichtigen Notch und abgerundete Ecken                     |
 | Bewegung   | `--dur-fast/med/slow`, `--ease-out`, `--ease-back`              | Bei „weniger Bewegung“ automatisch fast 0                              |
 | Ebenen     | `--z-hud`, `--z-sheet`, `--z-overlay`, `--z-tip`                | Keine eigenen z-index-Zahlen                                           |
+| Rahmen     | `--c-brass`, `--c-brass-hi`, `--frame`, `--radius-*` (2–4 px)   | Messinglinie, schwarze Fuge, dunkle Innenkante; kaum gerundet wie Holz und Metall |
 
 Schriften: Alegreya und IM Fell English SC stehen unter der SIL Open Font License und werden mit dem Spiel ausgeliefert (über `@fontsource`), damit sie auch offline und später auf Steam funktionieren.
 
@@ -58,7 +59,11 @@ In `src/ui/components.css`. Neue Bildschirme setzen sich daraus zusammen.
 | Baustein   | Klasse                                                            | Wofür                                                    |
 | ---------- | ----------------------------------------------------------------- | -------------------------------------------------------- |
 | Knopf      | `.btn`, dazu `.btn-primary`, `.btn-ghost`, `.btn-danger`, `.btn-lg`, `.btn-block`, `.btn-icon` | Jede Aktion                                              |
-| Chip       | `.chip`                                                           | Werte im HUD (Hausfrieden, Schauder …)                   |
+| Chip       | `.chip`                                                           | kleine Werte und Marken                                  |
+| Schild     | `.plaque`                                                         | Werte im HUD (Schauder, Spukenergie), mit Doppelrahmen   |
+| Spiegel    | `#stat-house`, `src/ui/mirror.ts`                                 | Hausfrieden als Spiegel mit Rissen, keine Zahl           |
+| Nacht      | `#stat-wave` (`.night`)                                           | Uhrzeit, Mond auf der Stundenbahn, Morgengrauen          |
+| Besuch     | `.visit-line`                                                     | Anlass mit Figuren, in Ankündigung und Gästebuch         |
 | Panel      | `.panel`, `.panel.center`                                         | Inhalt von Dialogen                                      |
 | Overlay    | `.overlay.dim`                                                    | Abgedunkelter Hintergrund für Dialoge                    |
 | Karte      | `.card` mit `--c` als Farbe, `aria-pressed`, `aria-disabled`      | Spukwesen, später Hausbuch-Karten                        |
@@ -80,7 +85,7 @@ In `src/ui/components.css`. Neue Bildschirme setzen sich daraus zusammen.
 | Platz wählen          | antippen                                     | klicken                         |                   |
 | Spuk aufstellen       | Karte antippen (Vorschau), nochmal tippen    | Darüberfahren (Vorschau), klicken | `1` bis `6`     |
 | Erklärung anzeigen    | lange drücken                                | kurz darüber verweilen          | Fokus mit `Tab`   |
-| Welle starten         | Knopf                                        | Knopf                           | `Leertaste`       |
+| Tür öffnen (Welle)    | Knopf                                        | Knopf                           | `Leertaste`       |
 | Tempo umschalten      | Knopf                                        | Knopf                           | `F` oder `Leertaste` |
 | Besucherliste         | Knopf                                        | Knopf                           | `B`               |
 | Pause / Menü          | Knopf                                        | Knopf                           | `Esc` oder `P`    |
