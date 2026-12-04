@@ -296,6 +296,30 @@
   color: var(--c-ink-muted);
 }
 
+/* Passt das Spukwesen in diesen Raum? Form (Haus-Symbol) und Farbe zeigen es */
+.card-fit {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: var(--fs-xs);
+  line-height: 1.2;
+}
+.card-fit.fits {
+  color: #b9d98a;
+}
+.card-fit.misfit {
+  color: var(--c-ink-muted);
+  font-style: italic;
+}
+.card.misfit:not([aria-pressed='true']) {
+  border-top-style: dashed;
+  background: linear-gradient(#1a1412, #100c0b);
+}
+.haunt-info .card-fit {
+  font-size: var(--fs-sm);
+}
+
 .card-cost {
   display: inline-flex;
   align-items: center;
@@ -382,6 +406,20 @@
 .tip.show {
   opacity: 1;
   transform: none;
+}
+
+/* Genaue Werte eines Besuchers (Halten oder Zeigen), sitzt über der Figur */
+.visitor-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  translate: -50% -100%;
+  text-align: center;
+  white-space: nowrap;
+}
+.visitor-info .vi-stage {
+  color: var(--c-ink-muted);
+  font-style: italic;
 }
 
 /* ---------- Kurzmeldung ---------- */

@@ -1,5 +1,6 @@
 import { HAUNTS, MISSIONS } from '../src/game/content';
 import { Game } from '../src/game/simulation';
+import { recommendSlot } from '../src/game/tutorial';
 
 export const DT = 1 / 30;
 
@@ -51,4 +52,41 @@ export function bestFreeSlot(game: Game, range: number): number {
     }
   });
   return best;
+}
+
+/**
+ * Wie `mixedPlan`, achtet aber auf die Räume: Ein Spukwesen kommt dorthin, wo es viel vom
+ * Laufweg abdeckt *und* zum Raum passt. `max` begrenzt die Zahl der Spukwesen.
+ */
+export function roomAwarePlan(order: string[], max = Infinity): (game: Game) => void {
+  let next = 0;
+  return (game) => {
+    for (;;) {
+      if (game.haunts.filter(Boolean).length >= max) return;
+      const id = order[next % order.length]!;
+      const def = HAUNTS.find((h) => h.id === id)!;
+      if (game.shivers < def.cost) return;
+      const slot = recommendSlot(game, id);
+      if (game.haunts[slot]) return;
+      game.build(slot, id);
+      next++;
+    }
+  };
+}
+
+/** Wie `mixedPlan`, aber höchstens `max` Spukwesen (Raum egal). */
+export function blindPlan(order: string[], max: number): (game: Game) => void {
+  let next = 0;
+  return (game) => {
+    for (;;) {
+      if (game.haunts.filter(Boolean).length >= max) return;
+      const id = order[next % order.length]!;
+      const def = HAUNTS.find((h) => h.id === id)!;
+      if (game.shivers < def.cost) return;
+      const slot = bestFreeSlot(game, def.range);
+      if (slot < 0) return;
+      game.build(slot, id);
+      next++;
+    }
+  };
 }

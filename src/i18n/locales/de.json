@@ -51,7 +51,7 @@
   "room.hall": "Eingangshalle",
   "room.salon": "Salon",
   "room.library": "Bibliothek",
-  "room.dining": "Speisesaal",
+  "room.kitchen": "Küche",
   "room.gallery": "Ahnengalerie",
   "mission.title": "Herrenhaus Wispelstein · Nacht 1",
   "mission.intro": "Heute Nacht hat sich Besuch angekündigt. Niemand darf bis zum Spiegel der Gräfin in der Ahnengalerie kommen. Mische verschiedene Schreckensarten: Treffer kurz hintereinander geben eine Schauerkette.",
@@ -172,5 +172,17 @@
   "mission.fears": "Wer fürchtet was",
   "banner.panic": "Panik!",
   "end.flawless": "Der Spiegel ist unversehrt.",
-  "tut.panic": "Panik steckt an: Flieht jemand, verlieren die anderen seiner Gruppe Mut."
+  "tut.panic": "Panik steckt an: Flieht jemand, verlieren die anderen seiner Gruppe Mut.",
+  "build.titleIn": "{room}: Spuk aufstellen",
+  "build.fits": "passt, +{pct} %",
+  "build.misfit": "fremd, −{pct} %",
+  "haunt.crockery": "Fliegendes Geschirr",
+  "fear.calm": "gelassen",
+  "fear.nervous": "nervös, sieht sich um",
+  "fear.trembling": "zittert, kurz vor der Flucht",
+  "fear.fleeing": "flieht",
+  "fear.fascinated": "fasziniert",
+  "fear.courage": "Mut {now} von {max}",
+  "fear.pulse": "Puls {bpm}",
+  "tut.body": "Angst sieht man: Wer sich umsieht, wird nervös. Wer zittert, flieht bald. Halte eine Figur gedrückt (oder zeige mit der Maus darauf) für genaue Werte."
 }

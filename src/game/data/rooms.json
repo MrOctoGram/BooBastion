@@ -1,0 +1,121 @@
+{
+  "furniture": [
+    { "id": "clock", "w": 0.55, "d": 0.4, "h": 2.1, "wall": true },
+    { "id": "console", "w": 1.1, "d": 0.42, "h": 1.15, "wall": true },
+    { "id": "bench", "w": 1.3, "d": 0.45, "h": 0.55, "wall": true },
+    { "id": "coatrack", "w": 0.45, "d": 0.45, "h": 1.75, "wall": true },
+    { "id": "umbrella", "w": 0.32, "d": 0.32, "h": 0.75, "wall": true },
+    { "id": "palm", "w": 0.6, "d": 0.6, "h": 1.5, "wall": true },
+    { "id": "sofa", "w": 1.9, "d": 0.8, "h": 0.85, "wall": true },
+    { "id": "armchair", "w": 0.8, "d": 0.8, "h": 0.95, "wall": false },
+    { "id": "lamptable", "w": 0.5, "d": 0.5, "h": 1.2, "wall": false },
+    { "id": "fireplace", "w": 1.5, "d": 0.5, "h": 1.35, "wall": true },
+    { "id": "shelf", "w": 2.0, "d": 0.45, "h": 2.1, "wall": true },
+    { "id": "desk", "w": 1.2, "d": 0.65, "h": 0.95, "wall": false },
+    { "id": "globe", "w": 0.55, "d": 0.55, "h": 1.05, "wall": false },
+    { "id": "books", "w": 0.45, "d": 0.35, "h": 0.45, "wall": false },
+    { "id": "stove", "w": 1.1, "d": 0.65, "h": 2.2, "wall": true },
+    { "id": "dresser", "w": 1.5, "d": 0.5, "h": 2.0, "wall": true },
+    { "id": "kitchentable", "w": 1.5, "d": 0.85, "h": 0.8, "wall": false },
+    { "id": "barrel", "w": 0.55, "d": 0.55, "h": 0.85, "wall": false },
+    { "id": "chair", "w": 0.5, "d": 0.5, "h": 0.95, "wall": false },
+    { "id": "bust", "w": 0.45, "d": 0.45, "h": 1.55, "wall": true },
+    { "id": "vase", "w": 0.4, "d": 0.4, "h": 1.15, "wall": false }
+  ],
+  "kinds": [
+    {
+      "id": "hall",
+      "floorPattern": "checker",
+      "floors": ["#4d4339", "#3f3b38", "#56473a"],
+      "wallpapers": [
+        { "base": "#3b2f3a", "ink": "#57414f", "motif": "damask" },
+        { "base": "#2f3a35", "ink": "#42524a", "motif": "stripes" },
+        { "base": "#463a2c", "ink": "#5d4b37", "motif": "diamonds" }
+      ],
+      "light": "#ffb46a",
+      "furniture": [
+        { "item": "clock", "min": 0, "max": 1 },
+        { "item": "console", "min": 0, "max": 1 },
+        { "item": "bench", "min": 0, "max": 1 },
+        { "item": "coatrack", "min": 1, "max": 1 },
+        { "item": "umbrella", "min": 0, "max": 1 },
+        { "item": "palm", "min": 0, "max": 2 }
+      ],
+      "frames": [0, 0]
+    },
+    {
+      "id": "salon",
+      "floorPattern": "parquet",
+      "floors": ["#4a3526", "#3f2b1f", "#55392a"],
+      "wallpapers": [
+        { "base": "#561e27", "ink": "#73303b", "motif": "damask" },
+        { "base": "#2c3550", "ink": "#3f4b6b", "motif": "damask" },
+        { "base": "#3f4a2c", "ink": "#57613b", "motif": "stripes" }
+      ],
+      "light": "#ff8a5a",
+      "furniture": [
+        { "item": "fireplace", "min": 0, "max": 1 },
+        { "item": "sofa", "min": 1, "max": 1 },
+        { "item": "armchair", "min": 1, "max": 2 },
+        { "item": "lamptable", "min": 0, "max": 1 },
+        { "item": "palm", "min": 0, "max": 1 }
+      ],
+      "frames": [1, 3]
+    },
+    {
+      "id": "library",
+      "floorPattern": "planks",
+      "floors": ["#3d3328", "#352a20", "#43362a"],
+      "wallpapers": [
+        { "base": "#24382c", "ink": "#33503f", "motif": "stripes" },
+        { "base": "#3a2a20", "ink": "#4f3b2c", "motif": "diamonds" },
+        { "base": "#1f2b3a", "ink": "#2f3f53", "motif": "damask" }
+      ],
+      "light": "#e8c36a",
+      "furniture": [
+        { "item": "shelf", "min": 2, "max": 3 },
+        { "item": "armchair", "min": 0, "max": 1 },
+        { "item": "desk", "min": 0, "max": 1 },
+        { "item": "globe", "min": 0, "max": 1 },
+        { "item": "books", "min": 1, "max": 3 }
+      ],
+      "frames": [0, 1]
+    },
+    {
+      "id": "kitchen",
+      "floorPattern": "tiles",
+      "floors": ["#5b5246", "#4c5052", "#5a4a3a"],
+      "wallpapers": [
+        { "base": "#5a5746", "ink": "#6c6853", "motif": "tiles" },
+        { "base": "#45504a", "ink": "#56625a", "motif": "tiles" },
+        { "base": "#574939", "ink": "#685845", "motif": "stripes" }
+      ],
+      "light": "#f2e3a0",
+      "furniture": [
+        { "item": "stove", "min": 1, "max": 1 },
+        { "item": "dresser", "min": 1, "max": 1 },
+        { "item": "kitchentable", "min": 0, "max": 1 },
+        { "item": "chair", "min": 1, "max": 2 },
+        { "item": "barrel", "min": 0, "max": 2 }
+      ],
+      "frames": [0, 0]
+    },
+    {
+      "id": "gallery",
+      "floorPattern": "parquet",
+      "floors": ["#3a2a30", "#2f2630", "#3d2c28"],
+      "wallpapers": [
+        { "base": "#4a1f2e", "ink": "#63293d", "motif": "damask" },
+        { "base": "#2a2338", "ink": "#3b3151", "motif": "stripes" },
+        { "base": "#33302a", "ink": "#48433a", "motif": "diamonds" }
+      ],
+      "light": "#9fb4ff",
+      "furniture": [
+        { "item": "bust", "min": 1, "max": 2 },
+        { "item": "vase", "min": 0, "max": 1 },
+        { "item": "bench", "min": 0, "max": 1 }
+      ],
+      "frames": [3, 5]
+    }
+  ]
+}
