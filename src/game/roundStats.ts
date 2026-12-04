@@ -17,6 +17,8 @@ export interface WaveStats {
   breakthroughs: Record<string, number>;
   /** Sekunden Spielzeit, die die Welle gedauert hat */
   seconds: number;
+  /** Länge des Wegs zum Spiegel (Felder), wie die Türen zu Beginn der Welle standen */
+  route: number;
 }
 
 export interface RoundReport {
@@ -45,6 +47,9 @@ export interface RoundReport {
   /** Treffer mit Schauerkette (2+ Arten) */
   chainHits: number;
   maxChain: number;
+  /** Türen umgestellt bzw. verweigert (letzter Weg, nachts) */
+  doorChanges: number;
+  doorDenied: number;
   waves: WaveStats[];
   /** Gerät: Touch oder Maus, Bildschirmgröße */
   device: string;
@@ -76,6 +81,8 @@ export class RoundStats {
   private lures = 0;
   private chainHits = 0;
   private maxChain = 0;
+  private doorChanges = 0;
+  private doorDenied = 0;
   private waves: WaveStats[] = [];
   private waveStartTime = 0;
   private wavesStarted = 0;
@@ -133,10 +140,16 @@ export class RoundStats {
         case 'flee':
           this.fled++;
           break;
+        case 'door':
+          this.doorChanges++;
+          break;
+        case 'doorDenied':
+          this.doorDenied++;
+          break;
         case 'waveStart':
           this.wavesStarted = Math.max(this.wavesStarted, e.wave + 1);
           this.waveStartTime = this.game.time;
-          this.currentWave();
+          this.currentWave().route = Math.round(this.game.path.length);
           break;
         case 'heart': {
           const w = this.currentWave();
@@ -159,7 +172,7 @@ export class RoundStats {
   private currentWave(): WaveStats {
     const index = Math.max(0, this.wavesStarted - 1);
     while (this.waves.length <= index)
-      this.waves.push({ heartLost: 0, breakthroughs: {}, seconds: 0 });
+      this.waves.push({ heartLost: 0, breakthroughs: {}, seconds: 0, route: 0 });
     return this.waves[index]!;
   }
 
@@ -197,6 +210,8 @@ export class RoundStats {
       lures: this.lures,
       chainHits: this.chainHits,
       maxChain: this.maxChain,
+      doorChanges: this.doorChanges,
+      doorDenied: this.doorDenied,
       waves: this.waves.map((w) => ({ ...w, breakthroughs: { ...w.breakthroughs } })),
       device: this.meta.device,
       perf,
@@ -242,6 +257,8 @@ export function compactLine(r: RoundReport): string {
     `x2:${Math.round(r.fastShare * 100)}%`,
     `kette${r.maxChain}/${r.chainHits}`,
     `verk${r.sold}`,
+    `tür${r.doorChanges}/${r.doorDenied}`,
+    `weg:${r.waves.map((w) => w.route).join('-') || '-'}`,
     built ? `spuk:${built}` : 'spuk:-',
     breaks ? `durch:${breaks}` : 'durch:-',
     r.perf

@@ -573,6 +573,56 @@ export function furnitureParts(item: string, seed: number, decay: number): Part[
         p.push({ geo: g, color: '#5a4a32' });
       }
       break;
+    case 'stairs': {
+      // Treppe ins Obergeschoss: steigt nach hinten an, Läufer auf den Stufen, Geländer links
+      const steps = 10;
+      const rise = 2.4 / steps;
+      const run = 3.2 / steps;
+      for (let i = 0; i < steps; i++) {
+        const top = (i + 1) * rise;
+        const z = 1.6 - (i + 0.5) * run;
+        p.push(box(1.6, top, run, 0, top / 2, z, i % 2 ? wood : shade(wood, 0.9)));
+        p.push(box(0.9, 0.02, run * 0.92, 0.1, top + 0.01, z, '#6e1c26'));
+      }
+      for (let i = 0; i <= steps; i += 2) {
+        const top = Math.max(1, i) * rise;
+        p.push(box(0.06, 0.85, 0.06, -0.74, top + 0.42, 1.6 - (i + 0.5) * run, shade(wood, 0.8)));
+      }
+      const rail = new BoxGeometry(0.08, 0.07, Math.hypot(3.2, 2.4))
+        .rotateX(Math.atan2(2.4, 3.2))
+        .translate(-0.74, 0.85 + 1.2 + rise / 2, 0);
+      p.push({ geo: rail, color: shade(wood, 0.7) });
+      // Antrittspfosten mit Kugel
+      p.push(box(0.14, 1.0, 0.14, -0.74, 0.5, 1.5, shade(wood, 0.8)));
+      p.push({
+        geo: new SphereGeometry(0.09, 10, 8).translate(-0.74, 1.08, 1.5),
+        color: '#b08a4a',
+      });
+      break;
+    }
+    case 'diningtable': {
+      // Lange Tafel mit Tischdecke und Kerzenleuchter, Stühle an den Längsseiten
+      p.push(box(2.4, 0.07, 0.8, 0, 0.76, 0, wood));
+      legs(2.3, 0.7, 0.73, 0.08);
+      p.push(box(2.0, 0.015, 0.82, 0, 0.8, 0, '#d8d2c0'));
+      p.push(cyl(0.05, 0.09, 0.05, 0, 0.83, 0, '#b08a4a', 10));
+      p.push(cyl(0.02, 0.02, 0.3, 0, 0.98, 0, '#b08a4a', 6));
+      for (const x of [-0.18, 0, 0.18]) p.push(cyl(0.025, 0.025, 0.14, x, 1.18, 0, '#e8e0c8', 6));
+      p.push(box(0.4, 0.02, 0.02, 0, 1.11, 0, '#b08a4a'));
+      for (const x of [-0.75, 0, 0.75])
+        for (const side of [-1, 1]) {
+          p.push(box(0.42, 0.05, 0.36, x, 0.45, side * 0.55, wood));
+          p.push(box(0.42, 0.5, 0.05, x, 0.72, side * 0.71, wood));
+        }
+      break;
+    }
+    case 'sideboard':
+      p.push(box(1.6, 0.85, 0.48, 0, 0.47, 0, wood));
+      p.push(box(1.66, 0.05, 0.52, 0, 0.92, 0, shade(wood, 0.75)));
+      for (const x of [-0.4, 0.4]) p.push(box(0.6, 0.55, 0.02, x, 0.5, 0.25, shade(wood, 1.15)));
+      p.push(cyl(0.12, 0.12, 0.02, -0.4, 0.96, 0, '#d8d2c0', 14));
+      p.push(cyl(0.07, 0.09, 0.28, 0.45, 1.08, 0, '#8a8a92', 10));
+      break;
   }
   return p;
 }

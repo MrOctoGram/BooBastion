@@ -19,6 +19,7 @@ export type CoachTarget =
   | { kind: 'slot'; slot: number }
   | { kind: 'card'; haunt: string }
   | { kind: 'element'; id: string }
+  | { kind: 'door'; door: number }
   | { kind: 'visitor'; id: number };
 
 export interface CoachHint {
@@ -122,6 +123,7 @@ export class Tutorial {
           });
           break;
         case 'waveEnd':
+          this.once('tip:doors', { text: 'tut.doors', target: this.doorToShow() });
           this.once('tip:visitors', {
             text: 'tut.visitors',
             target: { kind: 'element', id: 'btn-visitors' },
@@ -130,6 +132,20 @@ export class Tutorial {
           break;
       }
     }
+  }
+
+  /** Eine Tür auf dem aktuellen Weg, die man schließen kann (für den Türen-Hinweis). */
+  private doorToShow(): CoachTarget | null {
+    const pts = this.game.path.points;
+    const onRoute = (d: { x: number; z: number }) =>
+      pts.some((p, i) => {
+        const q = pts[i + 1];
+        return q !== undefined && Math.hypot((p.x + q.x) / 2 - d.x, (p.z + q.z) / 2 - d.z) < 0.2;
+      });
+    const door = this.game.map.doors.findIndex(
+      (d, i) => onRoute(d) && this.game.doorBlocked(i) === null,
+    );
+    return door >= 0 ? { kind: 'door', door } : null;
   }
 
   /** Neue Besuchertypen der kommenden Welle vorstellen, je einmal. */

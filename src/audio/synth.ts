@@ -49,7 +49,11 @@ export type SoundId =
   | 'amb.musicbox'
   | 'amb.owl'
   | 'amb.thunder'
-  | 'amb.strike';
+  | 'amb.strike'
+  // Türen der Gräfin: aufknarren, zufallen, am verriegelten Schloss rütteln
+  | 'door.open'
+  | 'door.close'
+  | 'door.locked';
 
 export interface SynthContext {
   ctx: BaseAudioContext;
@@ -524,5 +528,36 @@ export const RECIPES: Record<SoundId, (s: SynthContext) => void> = {
     // Schlag der Standuhr in der Halle
     bell(s, 233, 2.2, 0.3);
     bell(s, 466.5, 1.2, 0.08);
+  },
+  'door.open': (s) => {
+    // altes Scharnier: knarrendes Quietschen, das in der Tonhöhe wandert
+    const g = env(s, 0.18, 0.06, 0.55);
+    const bp = filter(s, 'bandpass', 900, 9, g);
+    const o = osc(s, 'sawtooth', 210, bp, s.t, s.t + 0.65);
+    o.frequency.linearRampToValueAtTime(260 * s.pitch, s.t + 0.25);
+    o.frequency.linearRampToValueAtTime(190 * s.pitch, s.t + 0.6);
+    // Knarzen: das Holz ruckelt in schnellen Stößen
+    const am = s.ctx.createOscillator();
+    am.frequency.value = 26;
+    const depth = s.ctx.createGain();
+    depth.gain.value = 0.5;
+    am.connect(depth).connect(bp.frequency);
+    am.start(s.t);
+    am.stop(s.t + 0.7);
+  },
+  'door.close': (s) => {
+    // kurzes Knarren, dann fällt die Tür ins Schloss
+    const g = env(s, 0.12, 0.03, 0.2);
+    const o = osc(s, 'sawtooth', 240, filter(s, 'bandpass', 1100, 8, g), s.t, s.t + 0.25);
+    o.frequency.linearRampToValueAtTime(170 * s.pitch, s.t + 0.22);
+    thump(s, s.t + 0.24, 120, 0.6, 0.18);
+    clink(s, s.t + 0.26, 1400, 0.08);
+  },
+  'door.locked': (s) => {
+    // Klinke runter, Tür klemmt: zweimal rütteln, Riegel klappert
+    for (let i = 0; i < 3; i++) {
+      thump(s, s.t + i * 0.11, 170 + i * 12, 0.35, 0.07);
+      clink(s, s.t + i * 0.11 + 0.01, 900 + i * 60, 0.06);
+    }
   },
 };

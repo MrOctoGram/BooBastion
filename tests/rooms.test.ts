@@ -68,10 +68,10 @@ describe('Individuelle Räume', () => {
   });
 
   it('Tapete spart Türöffnungen aus', () => {
-    // Wand zwischen Bibliothek und Salon hat bei z = 5 eine Tür
+    // Wand zwischen Bibliothek und Salon hat bei z = 3 eine Tür
     const salon = map.rooms.find((r) => r.id === 'salon')!;
     const west = wallRuns(map, salon).filter((w) => w.edge === 'west');
     expect(west).toHaveLength(2);
-    expect(west.some((w) => w.from < 5 && w.to > 5)).toBe(false);
+    expect(west.some((w) => w.from < 3 && w.to > 3)).toBe(false);
   });
 });

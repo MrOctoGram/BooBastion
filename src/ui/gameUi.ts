@@ -395,6 +395,13 @@ export class GameUi {
     this.openSlot(slot);
   }
 
+  /** Tür antippen: öffnen oder schließen. Ob es geht, entscheidet das Spiel (Weg muss offen bleiben). */
+  handleTapOnDoor(door: number): void {
+    if (this.game.phase === 'won' || this.game.phase === 'lost' || this.paused) return;
+    this.closeSheet();
+    this.game.toggleDoor(door);
+  }
+
   private fmt(n: number): string {
     return new Intl.NumberFormat(this.i18n.locale).format(n);
   }
@@ -435,7 +442,7 @@ export class GameUi {
     } else {
       const room = this.game.roomOf(slot);
       $('sheet-title').textContent = room
-        ? t('build.titleIn', { room: t(`room.${room.id}` as MessageKey) })
+        ? t('build.titleIn', { room: t(`room.${room.kind}` as MessageKey) })
         : t('build.title');
       // Was zum Raum passt, steht vorne
       const order = [...HAUNTS].sort(
@@ -568,6 +575,21 @@ export class GameUi {
         el.addEventListener('animationend', () => el.remove());
         // Bei sehr vielen Zahlen die ältesten entfernen (Leistung auf dem Handy)
         if (this.floatLayer.childElementCount > 40) this.floatLayer.firstElementChild?.remove();
+      } else if (e.kind === 'door') {
+        const delta = Math.round(e.delta);
+        const change =
+          delta === 0
+            ? t('toast.doorSame')
+            : `(${delta > 0 ? '+' : '−'}${this.fmt(Math.abs(delta))})`;
+        this.toast(
+          t(e.open ? 'toast.doorOpened' : 'toast.doorClosed', {
+            steps: this.fmt(Math.round(e.length)),
+            change,
+          }),
+        );
+      } else if (e.kind === 'doorDenied') {
+        if (e.reason === 'lastWay') this.toast(t('toast.doorLastWay'));
+        else if (e.reason === 'night') this.toast(t('toast.doorNight'));
       } else if (e.kind === 'waveEnd') {
         this.toast(t('toast.waveDone', { bonus: e.bonus }));
       } else if (e.kind === 'waveStart') {
