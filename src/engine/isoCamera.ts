@@ -1,4 +1,5 @@
 import { MathUtils, OrthographicCamera, Vector3 } from 'three';
+import type { ViewCamera } from './viewCamera';
 
 /**
  * Isometrische Kamera.
@@ -44,7 +45,8 @@ export function isoDirection(elevationDeg: number, azimuthDeg: number): Vector3 
   return new Vector3(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az));
 }
 
-export class IsoCamera {
+export class IsoCamera implements ViewCamera {
+  readonly interactive = true;
   readonly camera: OrthographicCamera;
   readonly target = new Vector3();
   readonly elevationDeg: number;
@@ -62,7 +64,7 @@ export class IsoCamera {
     this.minZoom = opts.minZoom ?? 0.6;
     this.maxZoom = opts.maxZoom ?? 3;
     this.camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
-    this.update();
+    this.place();
   }
 
   get zoom(): number {
@@ -83,7 +85,7 @@ export class IsoCamera {
 
   lookAt(x: number, y: number, z: number): void {
     this.target.set(x, y, z);
-    this.update();
+    this.place();
   }
 
   /** Welteinheiten pro Bildschirmpixel bei aktuellem Zoom. */
@@ -106,10 +108,13 @@ export class IsoCamera {
     const away = new Vector3(-Math.sin(az), 0, -Math.cos(az));
     this.target.addScaledVector(right, -dxPx * upp);
     this.target.addScaledVector(away, (dyPx * upp) / Math.sin(el));
-    this.update();
+    this.place();
   }
 
-  private update(): void {
+  /** Die Iso-Kamera bewegt sich nur durch Ziehen und Zoomen, nicht von selbst. */
+  update(): void {}
+
+  private place(): void {
     const dir = isoDirection(this.elevationDeg, this.azimuthDeg);
     this.camera.position.copy(this.target).addScaledVector(dir, this.distance);
     this.camera.lookAt(this.target);

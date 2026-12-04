@@ -1,8 +1,9 @@
 import { HAUNTS, visitorById } from '../game/content';
 import type { Game, GameEvent } from '../game/simulation';
-import { SCARE_TYPES, type HauntDef, type Reaction } from '../game/types';
+import { SCARE_TYPES, type HauntDef, type Reaction, type VisitDef } from '../game/types';
 import type { I18n, MessageKey } from '../i18n';
 import { iconSvg, SCARE_COLORS } from './icons';
+import { crackCount, mirrorSvg } from './mirror';
 import { shareOrCopy } from './report';
 import type { SoundId } from '../audio/synth';
 
@@ -56,6 +57,8 @@ export class GameUi {
   private shownShivers = -1;
   private shownHealth = -1;
   private lastShivers = 0;
+  private lastMirror = '';
+  private lastNext = '';
   private hintAllowed = true;
 
   constructor(
@@ -89,9 +92,12 @@ export class GameUi {
       if (document.hidden && this.game.phase === 'wave') this.setPaused(true);
     });
     $('icon-visitors').innerHTML = iconSvg('book', 'currentColor', 20);
+    $('stat-house').addEventListener('click', () => this.cb.sound('ui.tap'));
     $('btn-pause').innerHTML = iconSvg('pause', 'currentColor', 22);
     i18n.onChange(() => {
       this.lastRender = '';
+      this.lastMirror = '';
+      this.lastNext = '';
       if (!$('briefing').hidden) this.renderBriefing();
       if (this.selectedSlot !== null) this.openSlot(this.selectedSlot);
       this.renderPause();
@@ -108,6 +114,8 @@ export class GameUi {
     this.lastRender = '';
     this.shownShivers = -1;
     this.shownHealth = -1;
+    this.lastMirror = '';
+    this.lastNext = '';
     this.floatLayer.replaceChildren();
   }
 
@@ -251,13 +259,41 @@ export class GameUi {
     this.cb.onPauseChange(this.paused);
   }
 
+  private sprite(visitor: string): string {
+    return `${import.meta.env.BASE_URL}assets/figuren/${visitorById(visitor).sprite}.webp`;
+  }
+
+  /** Eine Besuchsgruppe als Zeile: kleine Figuren, Anlass und wer mitkommt. */
+  visitLine(visit: VisitDef, time: string | null, withNote: boolean): string {
+    const t = this.i18n.t.bind(this.i18n);
+    const faces = visit.members
+      .flatMap((m) => Array.from({ length: Math.min(m.count, 3) }, () => m.visitor))
+      .slice(0, 5)
+      .map((v) => `<img src="${this.sprite(v)}" alt="">`)
+      .join('');
+    const total = visit.members.reduce((n, m) => n + m.count, 0);
+    const shown = Math.min(
+      5,
+      visit.members.reduce((n, m) => n + Math.min(m.count, 3), 0),
+    );
+    const more = total > shown ? `<span class="more">+${total - shown}</span>` : '';
+    const who = visit.members
+      .map((m) => `${m.count > 1 ? `${m.count}× ` : ''}${t(`visitor.${m.visitor}` as MessageKey)}`)
+      .join(', ');
+    const note = withNote
+      ? `<small>${t(`occasion.${visit.occasion}.note` as MessageKey)}</small>`
+      : '';
+    return `<div class="visit-line">${time !== null ? `<span class="visit-time">${time}</span>` : ''}<span class="visit-faces">${faces}${more}</span><span class="visit-text"><strong>${t(`occasion.${visit.occasion}` as MessageKey)}</strong><small>${who}</small>${note}</span></div>`;
+  }
+
   private renderBriefing(): void {
     const t = this.i18n.t.bind(this.i18n);
+    const g = this.game;
     const head = SCARE_TYPES.map(
       (s) =>
         `<th title="${t(`scare.${s}` as MessageKey)}">${iconSvg(s, SCARE_COLORS[s], 20)}<span class="sr">${t(`scare.${s}` as MessageKey)}</span></th>`,
     ).join('');
-    const rows = this.game
+    const rows = g
       .visitorTypesInMission()
       .map((id) => {
         const v = visitorById(id);
@@ -266,15 +302,19 @@ export class GameUi {
           const cls = r === 'lure' ? 'lure' : r === 2 ? 'fear' : r === 0.5 ? 'tough' : 'normal';
           return `<td class="${cls}" title="${t(reactionLabel(r))}">${reactionMark(r)}<span class="sr">${t(reactionLabel(r))}</span></td>`;
         }).join('');
-        return `<tr><th scope="row"><img src="${import.meta.env.BASE_URL}assets/figuren/${v.sprite}.webp" alt="" loading="lazy"><span><strong>${t(`visitor.${id}` as MessageKey)}</strong><small>${t(`visitor.${id}.note` as MessageKey)}</small></span></th>${cells}</tr>`;
+        return `<tr><th scope="row"><img src="${this.sprite(id)}" alt="" loading="lazy"><span><strong>${t(`visitor.${id}` as MessageKey)}</strong><small>${t(`visitor.${id}.note` as MessageKey)}</small></span></th>${cells}</tr>`;
       })
       .join('');
-    const next = this.game.waveSummary(this.game.wave);
-    const nextHtml = next.length
-      ? `<p class="next"><strong>${t('mission.nextWave')}:</strong> ${next
-          .map((n) => `${n.count}× ${t(`visitor.${n.visitor}` as MessageKey)}`)
-          .join(', ')}</p>`
-      : '';
+    // Gästebuch: die kommenden Stunden der Nacht, vergangene gedimmt
+    const hours = g.mission.waves
+      .map((hour, i) => {
+        const state = i < g.wave ? 'past' : i === g.wave ? 'now' : '';
+        const lines = hour.visits
+          .map((v, k) => this.visitLine(v, k === 0 ? hour.time : '', i === g.wave))
+          .join('');
+        return `<li class="${state}">${lines}</li>`;
+      })
+      .join('');
     const legend = (['fear', 'tough', 'lure'] as const)
       .map(
         (k) =>
@@ -284,9 +324,14 @@ export class GameUi {
     $('briefing-body').innerHTML = `
       <h2 id="briefing-title">${t('mission.title')}</h2>
       <p>${t('mission.intro')}</p>
-      <table class="fears"><thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody></table>
-      <p class="legend">${legend}</p>
-      ${nextHtml}`;
+      <div class="guestbook">
+        <section><h3>${t('mission.schedule')}</h3><ol class="schedule">${hours}<li class="dawn"><span class="visit-time">${g.mission.dawn}</span> ${t('hud.dawn', { time: '' }).trim()}</li></ol></section>
+        <section><h3>${t('mission.fears')}</h3>
+          <table class="fears"><thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody></table>
+          <p class="legend">${legend}</p>
+        </section>
+      </div>`;
+    $('briefing-body').querySelector('.schedule .now')?.scrollIntoView({ block: 'nearest' });
   }
 
   // ---------- Bauen ----------
@@ -452,8 +497,17 @@ export class GameUi {
       } else if (e.kind === 'waveEnd') {
         this.toast(t('toast.waveDone', { bonus: e.bonus }));
       } else if (e.kind === 'waveStart') {
-        const last = e.wave === this.game.waveCount - 1;
-        this.banner(last ? t('banner.lastWave') : t('banner.wave', { wave: e.wave + 1 }));
+        if (e.wave === this.game.waveCount - 1) this.toast(t('banner.lastWave'));
+      } else if (e.kind === 'knock') {
+        this.banner(
+          t('banner.wave', {
+            time: this.game.clock(this.game.wave),
+            occasion: t(`occasion.${e.occasion}` as MessageKey),
+          }),
+        );
+      } else if (e.kind === 'flee' && e.panic) {
+        const pos = project(e.visitor);
+        if (pos) this.floatText(t('banner.panic'), pos, 'panic');
       } else if (e.kind === 'flee' && e.chain >= 3) {
         this.banner(t('banner.bigScare'), true);
       } else if (e.kind === 'heart') {
@@ -462,6 +516,16 @@ export class GameUi {
         this.showEnd();
       }
     }
+  }
+
+  private floatText(text: string, pos: { x: number; y: number }, cls: string): void {
+    const el = document.createElement('div');
+    el.className = `float ${cls}`;
+    el.textContent = text;
+    el.style.left = `${pos.x}px`;
+    el.style.top = `${pos.y - 18}px`;
+    this.floatLayer.appendChild(el);
+    el.addEventListener('animationend', () => el.remove());
   }
 
   private toast(text: string): void {
@@ -480,10 +544,13 @@ export class GameUi {
     $('end-stars').innerHTML = won
       ? [0, 1, 2].map((i) => `<span class="${i < stars ? 'on' : ''}">★</span>`).join('')
       : '';
-    $('end-stats').textContent = t('end.stats', {
-      health: this.game.houseHealth,
-      max: this.game.mission.houseHealth,
-    });
+    // Risse = Treffer, die der Spiegel abbekommen hat
+    const cracks = this.game.mission.houseHealth - this.game.houseHealth;
+    const note = won ? (cracks === 0 ? t('end.flawless') : t('end.stats', { cracks })) : '';
+    $('end-stats').innerHTML =
+      `<span class="end-mirror">${mirrorSvg(1 - this.game.heartStrength)}</span>${
+        note ? `<span>${note}</span>` : ''
+      }`;
     $('end-again').textContent = t('end.again');
     const canShare = matchMedia('(pointer: coarse)').matches && 'share' in navigator;
     $('end-report').textContent = t(canShare ? 'report.share' : 'report.copy');
@@ -531,8 +598,9 @@ export class GameUi {
       this.shownShivers += Math.sign(diff) * Math.max(1, Math.round(Math.abs(diff) * 0.25));
       if (Math.sign(target - this.shownShivers) !== Math.sign(diff)) this.shownShivers = target;
     }
-    if (this.shownHealth >= 0 && g.houseHealth < this.shownHealth)
+    if (this.shownHealth >= 0 && g.houseHealth < this.shownHealth) {
       this.replay($('stat-house'), 'hurt');
+    }
     this.shownHealth = g.houseHealth;
     const key = [
       g.phase,
@@ -547,19 +615,24 @@ export class GameUi {
     if (key === this.lastRender) return;
     this.lastRender = key;
     const t = this.i18n.t.bind(this.i18n);
-    $('stat-house').innerHTML =
-      `${iconSvg('heart', '#ff3b4a')} <b>${g.houseHealth}</b><span class="sr">${t('hud.house')}</span>`;
+    const mirrorKey = `${crackCount(1 - g.heartStrength)}|${g.heartStrength <= 0}`;
+    if (mirrorKey !== this.lastMirror) {
+      this.lastMirror = mirrorKey;
+      $('mirror-art').innerHTML = mirrorSvg(1 - g.heartStrength);
+    }
+    $('stat-house').setAttribute(
+      'aria-label',
+      t('hud.mirrorState', { health: g.houseHealth, max: g.mission.houseHealth }),
+    );
     $('stat-shivers').innerHTML =
-      `${iconSvg('shiver', '#e8e2d6')} <b>${this.shownShivers}</b><span class="sr">${t('hud.shivers')}</span>`;
+      `${iconSvg('shiver', '#e8e2d6', 16)} <b>${this.shownShivers}</b><span class="sr">${t('hud.shivers')}</span>`;
     $('energy-fill').style.width = `${g.energy}%`;
-    $('stat-wave').textContent = t('hud.wave', {
-      wave: Math.min(g.wave + 1, g.waveCount),
-      total: g.waveCount,
-    });
+    this.renderNight();
     const over = g.phase === 'won' || g.phase === 'lost';
     const wave = $('btn-wave');
     wave.hidden = g.phase !== 'build';
-    wave.innerHTML = `${iconSvg('play', 'currentColor', 18)} ${t('hud.startWave')} <kbd class="key">␣</kbd>`;
+    wave.innerHTML = `${iconSvg('door', 'currentColor', 20)} ${t('hud.startWave')} <kbd class="key">␣</kbd>`;
+    this.renderNextVisit();
     const speed = $('btn-speed');
     speed.hidden = g.phase !== 'wave';
     speed.innerHTML = `${iconSvg(this.speed === 1 ? 'play' : 'fast', 'currentColor', 18)} ×${this.speed} <kbd class="key">F</kbd>`;
@@ -567,6 +640,52 @@ export class GameUi {
     $('btn-pause').hidden = over;
     $('hint').hidden = g.phase !== 'build' || !this.hintAllowed;
     if (this.selectedSlot !== null) this.refreshAffordable();
+  }
+
+  /** Uhrzeit, Mond auf der Bahn der Nacht, Morgengrauen */
+  private renderNight(): void {
+    const g = this.game;
+    const t = this.i18n.t.bind(this.i18n);
+    const n = g.waveCount;
+    // Bahn: Stunden als Rauten, der Mond steht auf der aktuellen Stunde (oder am Morgen)
+    const pos = (i: number) => `${((i + 0.5) / (n + 0.5)) * 100}%`;
+    const ticks = $('night-ticks');
+    if (ticks.childElementCount !== n) {
+      ticks.innerHTML = Array.from({ length: n }, (_, i) => `<i style="left:${pos(i)}"></i>`).join(
+        '',
+      );
+    }
+    ticks.querySelectorAll('i').forEach((el, i) => el.classList.toggle('done', i < g.wave));
+    const over = g.phase === 'won';
+    $('night-moon').style.left = over ? '100%' : pos(Math.min(g.wave, n - 1));
+    $('night-time').textContent = g.clock(over ? n : g.wave);
+    $('night-dawn').textContent = t('hud.dawn', { time: g.mission.dawn });
+    $('stat-wave').setAttribute(
+      'aria-label',
+      t('hud.wave', {
+        time: g.clock(g.wave),
+        wave: Math.min(g.wave + 1, n),
+        total: n,
+      }),
+    );
+  }
+
+  /** Ankündigung über der Tür: Wer klopft als Nächstes? */
+  private renderNextVisit(): void {
+    const g = this.game;
+    const key = `${g.phase}|${g.wave}|${this.i18n.locale}`;
+    if (key === this.lastNext) return;
+    this.lastNext = key;
+    const el = $('next-visit');
+    if (g.phase !== 'build') {
+      el.innerHTML = '';
+      return;
+    }
+    const t = this.i18n.t.bind(this.i18n);
+    el.innerHTML = `<span class="nv-head">${t('hud.nextVisit', { time: g.clock(g.wave) })}</span>${g
+      .visitsOf(g.wave)
+      .map((v) => this.visitLine(v, null, false))
+      .join('')}`;
   }
 }
 

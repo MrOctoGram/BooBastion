@@ -60,7 +60,7 @@ export class Tutorial {
   ) {
     this.step = memory.guided || !enabled ? 'done' : 'slot';
     this.seen = new Set(memory.seen);
-    const first = game.mission.waves[0]?.[0]?.visitor;
+    const first = game.mission.waves[0]?.visits[0]?.members[0]?.visitor;
     if (first) this.seen.add(`visitor:${first}`); // den ersten Typ stellt die Führung vor
     this.recommendedSlot = recommendSlot(game, hauntById(FIRST_HAUNT).range);
   }
@@ -107,6 +107,9 @@ export class Tutorial {
           if (e.reaction === 0.5) this.once('tip:tough', { text: 'tut.tough', target: null });
           if (e.chain >= 2) this.once('tip:chain', { text: 'tut.chain', target: null });
           if (e.habituated) this.once('tip:habit', { text: 'tut.habit', target: null });
+          break;
+        case 'panic':
+          this.once('tip:panic', { text: 'tut.panic', target: { kind: 'visitor', id: e.visitor } });
           break;
         case 'lure':
           this.once('tip:lure', { text: 'tut.lure', target: { kind: 'visitor', id: e.visitor } });

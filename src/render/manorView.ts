@@ -30,6 +30,7 @@ import {
 import type { Game, GameEvent, Haunt, Visitor } from '../game/simulation';
 import { SCARE_TYPES, type MapDef, type ScareType, type VisitorDef } from '../game/types';
 import { drawIcon, SCARE_COLORS } from '../ui/icons';
+import { drawMirror, MIRROR } from '../ui/mirror';
 
 /**
  * Grafik der Graubox: baut das Herrenhaus aus einfachen Formen und zeigt den
@@ -113,6 +114,11 @@ export class ManorView {
   /** abgebaute Spukwesen, die gerade verschwinden */
   private readonly dying: { view: Group; age: number }[] = [];
   private heartFlash = 0;
+  /** Spiegel der Gräfin: Textur mit Rissen, wird bei Schaden neu gezeichnet */
+  private mirrorTexture: CanvasTexture | null = null;
+  private mirrorHealth = -1;
+  /** Besucher, durch dessen Augen gerade geschaut wird (First-Person), wird nicht gezeichnet */
+  private hiddenVisitor: number | null = null;
   /** Hinweis-Ring der Einführung auf einem Bauplatz */
   private readonly coachRing: Mesh;
 
@@ -288,15 +294,31 @@ export class ManorView {
 
   private buildHeart(map: MapDef): PointLight {
     const end = map.path[map.path.length - 1]!;
-    // Ahnenbild der Gräfin an der Rückwand der Galerie
-    const frame = new Mesh(new BoxGeometry(0.12, 1.5, 1.1), this.mat(0xb08a4a));
-    frame.position.set(0.12, 1.5, end.z);
+    // Der Spiegel der Gräfin an der Rückwand der Galerie: das Ziel der Besucher
+    // Ovaler Messingrahmen: flacher Zylinder, quer gelegt und in die Höhe gezogen
+    const frameGeo = new CylinderGeometry(0.52, 0.52, 0.1, 40);
+    frameGeo.scale(1.3, 1, 1);
+    const frame = new Mesh(frameGeo, this.mat(0xb08a4a));
+    frame.rotation.z = Math.PI / 2;
+    frame.position.set(0.12, 1.55, end.z);
     this.scene.add(frame);
-    const canvas = new Mesh(new PlaneGeometry(0.85, 1.25), this.mat(0x5a1622));
-    canvas.rotation.y = Math.PI / 2;
-    canvas.position.set(0.19, 1.5, end.z);
-    this.scene.add(canvas);
-    const light = new PointLight(0xff3b4a, 5, 5, 1.5);
+    const crown = new Mesh(new BoxGeometry(0.1, 0.18, 0.36), this.mat(0xb08a4a));
+    crown.position.set(0.12, 2.3, end.z);
+    this.scene.add(crown);
+    const canvas = document.createElement('canvas');
+    canvas.width = 200;
+    canvas.height = Math.round((200 * MIRROR.h) / MIRROR.w);
+    this.mirrorTexture = new CanvasTexture(canvas);
+    this.mirrorTexture.colorSpace = SRGBColorSpace;
+    this.redrawMirror();
+    const glass = new Mesh(
+      new PlaneGeometry(1.1, (1.1 * MIRROR.h) / MIRROR.w),
+      new MeshBasicMaterial({ map: this.mirrorTexture, transparent: true }),
+    );
+    glass.rotation.y = Math.PI / 2;
+    glass.position.set(0.19, 1.55, end.z);
+    this.scene.add(glass);
+    const light = new PointLight(0xbfd0ff, 5, 5, 1.5);
     light.position.set(1, 1.4, end.z);
     this.scene.add(light);
     // die Gräfin selbst schwebt vor ihrem Bild
@@ -309,6 +331,16 @@ export class ManorView {
       this.scene.add(ghost);
     });
     return light;
+  }
+
+  /** Risse im Spiegel nachzeichnen, wenn sich der Hausfrieden ändert */
+  private redrawMirror(): void {
+    const tex = this.mirrorTexture;
+    if (!tex || this.mirrorHealth === this.game.houseHealth) return;
+    this.mirrorHealth = this.game.houseHealth;
+    const ctx = (tex.image as HTMLCanvasElement).getContext('2d');
+    if (ctx) drawMirror(ctx, 1 - this.game.heartStrength);
+    tex.needsUpdate = true;
   }
 
   private buildLights(map: MapDef): void {
@@ -575,6 +607,11 @@ export class ManorView {
     }
   }
 
+  /** First-Person-Vorbereitung: diese Figur ausblenden, weil die Kamera in ihr steckt. */
+  setHiddenVisitor(id: number | null): void {
+    this.hiddenVisitor = id;
+  }
+
   setSelectedSlot(slot: number | null, range = 0): void {
     if (slot === null) {
       this.rangeRing.visible = false;
@@ -645,6 +682,7 @@ export class ManorView {
         this.visitorViews.set(v.id, view);
       }
       this.updateVisitorView(view, v, dt);
+      view.root.visible = v.id !== this.hiddenVisitor;
     }
     for (const [id, view] of this.visitorViews) {
       if (!present.has(id)) {
@@ -674,7 +712,12 @@ export class ManorView {
       (this.coachRing.material as MeshBasicMaterial).opacity = 1 - p;
     }
     this.heartFlash = Math.max(0, this.heartFlash - dt * 2.5);
-    this.heartLight.intensity = 4 + Math.sin(this.time * 2.2) * 1.2 + this.heartFlash * 14;
+    this.redrawMirror();
+    // Je zerbrochener der Spiegel, desto schwächer und unruhiger flackert sein Schimmer
+    const strength = this.game.heartStrength;
+    const flicker = strength < 0.5 ? Math.sin(this.time * 17) * 0.6 * (1 - strength) : 0;
+    this.heartLight.intensity =
+      1.5 + strength * 3 + Math.sin(this.time * 1.4) * 0.8 + flicker + this.heartFlash * 14;
     for (const o of this.floating) o.position.y = 0.25 + Math.sin(this.time * 1.3) * 0.1;
   }
 

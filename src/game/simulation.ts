@@ -1,13 +1,14 @@
-import { hauntById, MAPS, visitorById } from './content';
+import { hauntById, MAPS, occasionById, visitorById } from './content';
 import { Path } from './path';
 import {
   SCARE_TYPES,
   type HauntDef,
   type MapDef,
   type MissionDef,
+  type OccasionDef,
   type Reaction,
   type ScareType,
-  type SpawnGroup,
+  type VisitDef,
   type VisitorDef,
 } from './types';
 
@@ -30,6 +31,8 @@ export const RULES = {
   fleeSpeedFactor: 2.2,
   /** Erstattung beim Abbauen */
   refund: 0.7,
+  /** Panik steckt nur Gruppenmitglieder in diesem Umkreis (Felder) an */
+  panicRadius: 4,
 } as const;
 
 export type Phase = 'build' | 'wave' | 'won' | 'lost';
@@ -53,6 +56,18 @@ export interface Visitor {
   z: number;
   dx: number;
   dz: number;
+  /** Besuchsgruppe (0 = allein, z. B. im Leistungstest) */
+  party: number;
+  /** führt die Gruppe an (erstes Mitglied) */
+  leader: boolean;
+}
+
+/** Eine Besuchsgruppe im Haus: läuft zusammen, Panik steckt an. */
+export interface Party {
+  id: number;
+  occasion: OccasionDef;
+  /** Wann die Anführerin geflohen ist, sonst null */
+  leaderlessSince: number | null;
 }
 
 export interface Haunt {
@@ -77,7 +92,9 @@ export type GameEvent =
   | { kind: 'fire'; haunt: number; targets: number[] }
   | { kind: 'build'; haunt: number; slot: number; hauntId: string }
   | { kind: 'sell'; slot: number; hauntId: string; value: number }
-  | { kind: 'flee'; visitor: number; reward: number; chain: number }
+  | { kind: 'flee'; visitor: number; reward: number; chain: number; panic?: boolean }
+  | { kind: 'panic'; visitor: number; party: number; amount: number }
+  | { kind: 'knock'; party: number; occasion: string }
   | { kind: 'heart'; visitor: number; visitorType: string; cost: number }
   | { kind: 'waveStart'; wave: number }
   | { kind: 'waveEnd'; wave: number; bonus: number }
@@ -87,6 +104,10 @@ export type GameEvent =
 interface PendingSpawn {
   at: number;
   visitor: string;
+  party: number;
+  leader: boolean;
+  /** seitlicher Platz in der Gruppe */
+  slot: number;
 }
 
 /** Die komplette Spielrunde einer Mission. Läuft in festen Zeitschritten über `step(dt)`. */
@@ -102,6 +123,7 @@ export class Game {
   energy = 0;
   houseHealth: number;
   visitors: Visitor[] = [];
+  parties = new Map<number, Party>();
   haunts: (Haunt | null)[];
   private nextId = 1;
   private pending: PendingSpawn[] = [];
@@ -162,10 +184,12 @@ export class Game {
 
   startWave(): boolean {
     if (this.phase !== 'build') return false;
-    const groups = this.mission.waves[this.wave];
-    if (!groups) return false;
+    const hour = this.mission.waves[this.wave];
+    if (!hour) return false;
     this.phase = 'wave';
-    this.pending = scheduleWave(groups, this.time);
+    this.pending = [];
+    for (const visit of hour.visits) this.pending.push(...this.scheduleVisit(visit, this.time));
+    this.pending.sort((a, b) => a.at - b.at);
     this.events.push({ kind: 'waveStart', wave: this.wave });
     return true;
   }
@@ -173,7 +197,13 @@ export class Game {
   /** Nur für den Leistungstest: `count` Besucher auf einmal ins Haus schicken. */
   spawnBurst(visitorId: string, count: number): void {
     for (let i = 0; i < count; i++) {
-      this.pending.push({ at: this.time + i * 0.15, visitor: visitorId });
+      this.pending.push({
+        at: this.time + i * 0.15,
+        visitor: visitorId,
+        party: 0,
+        leader: false,
+        slot: i,
+      });
     }
     this.phase = 'wave';
   }
@@ -193,19 +223,49 @@ export class Game {
     const due = this.pending.filter((p) => p.at <= this.time);
     if (due.length === 0) return;
     this.pending = this.pending.filter((p) => p.at > this.time);
-    for (const p of due) this.spawn(visitorById(p.visitor));
+    for (const p of due) this.spawn(visitorById(p.visitor), p);
   }
 
-  private spawn(def: VisitorDef): void {
+  /** Plant einen Besuch: eine Gruppe kommt dicht hintereinander durch die Tür. */
+  private scheduleVisit(visit: VisitDef, now: number): PendingSpawn[] {
+    const occasion = occasionById(visit.occasion);
+    const party: Party = { id: this.nextId++, occasion, leaderlessSince: null };
+    this.parties.set(party.id, party);
+    const out: PendingSpawn[] = [];
+    let i = 0;
+    for (const m of visit.members) {
+      for (let c = 0; c < m.count; c++, i++) {
+        out.push({
+          at: now + visit.delay + i * occasion.spacing,
+          visitor: m.visitor,
+          party: party.id,
+          leader: i === 0,
+          slot: i,
+        });
+      }
+    }
+    if (out[0]) out[0].at = Math.max(now, out[0].at);
+    return out;
+  }
+
+  private spawn(def: VisitorDef, p: PendingSpawn): void {
     const id = this.nextId++;
     const start = this.path.at(0);
+    if (p.leader) {
+      const party = this.parties.get(p.party);
+      if (party) this.events.push({ kind: 'knock', party: party.id, occasion: party.occasion.id });
+    }
+    // Gruppen gehen versetzt nebeneinander: links, rechts, Mitte …
+    const lane = p.party ? [0, -0.28, 0.28, -0.14, 0.14, 0][p.slot % 6]! : 0;
     this.visitors.push({
       id,
       def,
       courage: def.courage,
       dist: 0,
       state: 'walking',
-      offset: (((id * 7919) % 100) / 100 - 0.5) * 0.7,
+      party: p.party,
+      leader: p.leader,
+      offset: p.party ? lane : (((id * 7919) % 100) / 100 - 0.5) * 0.7,
       fascinatedUntil: 0,
       slowUntil: 0,
       slowFactor: 1,
@@ -216,7 +276,18 @@ export class Game {
     });
   }
 
+  /** Tempo der Gruppe: Wer zusammen kommt, geht im Schritt des Langsamsten. */
+  private groupSpeed(): Map<number, number> {
+    const out = new Map<number, number>();
+    for (const v of this.visitors) {
+      if (!v.party || v.state === 'fleeing' || v.state === 'gone') continue;
+      out.set(v.party, Math.min(out.get(v.party) ?? Infinity, v.def.speed));
+    }
+    return out;
+  }
+
   private moveVisitors(dt: number): void {
+    const groupSpeed = this.groupSpeed();
     for (const v of this.visitors) {
       if (v.state === 'gone') continue;
       if (v.state === 'fascinated') {
@@ -228,7 +299,14 @@ export class Game {
         if (v.dist <= 0) v.state = 'gone';
       } else {
         const slow = this.time < v.slowUntil ? v.slowFactor : 1;
-        v.dist += v.def.speed * slow * dt;
+        const party = v.party ? this.parties.get(v.party) : undefined;
+        // Ohne Anführerin laufen die anderen ratlos und langsamer weiter
+        const lost =
+          party?.leaderlessSince != null && party.occasion.leaderlessSlow
+            ? 1 - party.occasion.leaderlessSlow
+            : 1;
+        const base = Math.min(v.def.speed, groupSpeed.get(v.party) ?? v.def.speed);
+        v.dist += base * slow * lost * dt;
         if (v.dist >= this.path.length) {
           v.state = 'gone';
           this.houseHealth = Math.max(0, this.houseHealth - v.def.heartCost);
@@ -335,18 +413,38 @@ export class Game {
       habituated: habituation > 0,
     });
 
-    if (v.courage <= 0 && v.state !== 'fleeing') {
-      v.courage = 0;
-      v.state = 'fleeing';
-      const reward = v.def.reward + (chain >= 2 ? chain : 0);
-      this.shivers += reward;
-      this.events.push({ kind: 'flee', visitor: v.id, reward, chain });
+    if (v.courage <= 0 && v.state !== 'fleeing') this.flee(v, chain, false);
+  }
+
+  /** Jemand rennt davon. Panik steckt die eigene Gruppe an, das kann weitere mitreißen. */
+  private flee(v: Visitor, chain: number, panic: boolean): void {
+    v.courage = 0;
+    v.state = 'fleeing';
+    const reward = v.def.reward + (chain >= 2 ? chain : 0);
+    this.shivers += reward;
+    this.events.push({ kind: 'flee', visitor: v.id, reward, chain, panic });
+    const party = v.party ? this.parties.get(v.party) : undefined;
+    if (!party) return;
+    if (v.leader && party.leaderlessSince === null) party.leaderlessSince = this.time;
+    if (party.occasion.panic <= 0) return;
+    for (const other of this.visitors) {
+      if (other.party !== v.party || other === v) continue;
+      if (other.state !== 'walking' && other.state !== 'fascinated') continue;
+      // nur wer in der Nähe ist, sieht die Flucht
+      if ((other.x - v.x) ** 2 + (other.z - v.z) ** 2 > RULES.panicRadius ** 2) continue;
+      const amount = other.def.courage * party.occasion.panic;
+      other.courage -= amount;
+      this.events.push({ kind: 'panic', visitor: other.id, party: party.id, amount });
+      if (other.courage <= 0) this.flee(other, 0, true);
     }
   }
 
   private cleanup(): void {
     if (this.visitors.some((v) => v.state === 'gone')) {
       this.visitors = this.visitors.filter((v) => v.state !== 'gone');
+    }
+    if (this.parties.size > 0 && this.pending.length === 0 && this.visitors.length === 0) {
+      this.parties.clear();
     }
     if (this.houseHealth <= 0) {
       this.phase = 'lost';
@@ -383,26 +481,31 @@ export class Game {
 
   visitorTypesInMission(): string[] {
     const ids = new Set<string>();
-    for (const wave of this.mission.waves) for (const g of wave) ids.add(g.visitor);
+    for (const hour of this.mission.waves)
+      for (const visit of hour.visits) for (const m of visit.members) ids.add(m.visitor);
     return [...ids];
   }
 
-  /** Zusammenfassung einer Welle: Besuchertyp und Anzahl. */
+  /** Zusammenfassung einer Stunde: Besuchertyp und Anzahl. */
   waveSummary(index: number): { visitor: string; count: number }[] {
     const counts = new Map<string, number>();
-    for (const g of this.mission.waves[index] ?? []) {
-      counts.set(g.visitor, (counts.get(g.visitor) ?? 0) + g.count);
-    }
+    for (const visit of this.mission.waves[index]?.visits ?? [])
+      for (const m of visit.members) counts.set(m.visitor, (counts.get(m.visitor) ?? 0) + m.count);
     return [...counts].map(([visitor, count]) => ({ visitor, count }));
   }
-}
 
-function scheduleWave(groups: SpawnGroup[], now: number): PendingSpawn[] {
-  const out: PendingSpawn[] = [];
-  for (const g of groups) {
-    for (let i = 0; i < g.count; i++) {
-      out.push({ at: now + g.delay + i * g.interval, visitor: g.visitor });
-    }
+  /** Die Besuche einer Stunde mit Anlass, für Gästebuch und Ankündigung. */
+  visitsOf(index: number): VisitDef[] {
+    return this.mission.waves[index]?.visits ?? [];
   }
-  return out.sort((a, b) => a.at - b.at);
+
+  /** Uhrzeit einer Stunde; nach der letzten kommt das Morgengrauen. */
+  clock(index: number): string {
+    return this.mission.waves[index]?.time ?? this.mission.dawn;
+  }
+
+  /** Wie kräftig das Herz des Hauses noch schlägt (0..1). */
+  get heartStrength(): number {
+    return Math.max(0, Math.min(1, this.houseHealth / this.mission.houseHealth));
+  }
 }

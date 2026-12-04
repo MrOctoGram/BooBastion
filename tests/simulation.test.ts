@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HAUNTS, MAPS, MISSIONS, VISITORS } from '../src/game/content';
+import { HAUNTS, MAPS, MISSIONS, OCCASIONS, VISITORS } from '../src/game/content';
 import { Game, RULES, type Haunt, type Visitor } from '../src/game/simulation';
 import { SCARE_TYPES } from '../src/game/types';
 import { DT } from './helpers';
@@ -29,7 +29,10 @@ describe('Spieldaten', () => {
     for (const m of Object.values(MISSIONS)) {
       expect(MAPS[m.map]).toBeDefined();
       for (const w of m.waves)
-        for (const g of w) expect(VISITORS.map((v) => v.id)).toContain(g.visitor);
+        for (const visit of w.visits) {
+          expect(OCCASIONS.map((o) => o.id)).toContain(visit.occasion);
+          for (const g of visit.members) expect(VISITORS.map((v) => v.id)).toContain(g.visitor);
+        }
     }
   });
   it('mindestens ein Besucher pro Mission hat eine Vorliebe (Köder)', () => {
@@ -159,7 +162,7 @@ describe('Wellen', () => {
     const game = new Game(MISSIONS['herrenhaus-1']!);
     game.startWave();
     for (let t = 0; t < 60; t += DT) game.step(DT);
-    expect(game.houseHealth).toBe(20 - 6);
+    expect(game.houseHealth).toBe(20 - 4);
   });
 
   it('nach einer Welle gibt es Bonus und die nächste kann starten', () => {
@@ -179,5 +182,96 @@ describe('Wellen', () => {
     game.sell(0);
     expect(game.shivers).toBe(110 + 28);
     expect(game.haunts[0]).toBeNull();
+  });
+});
+
+describe('Besuchsgruppen', () => {
+  /** Mission mit genau einem Besuch, um Gruppen gezielt zu prüfen */
+  function visitGame(occasion: string, members: [string, number][]) {
+    const base = MISSIONS['herrenhaus-1']!;
+    const game = new Game({
+      ...base,
+      waves: [
+        {
+          time: '20:00',
+          visits: [
+            {
+              occasion,
+              delay: 0,
+              members: members.map(([visitor, count]) => ({ visitor, count })),
+            },
+          ],
+        },
+        base.waves[1]!,
+      ],
+    });
+    game.startWave();
+    return game;
+  }
+  const run = (game: Game, seconds: number) => {
+    for (let t = 0; t < seconds; t += DT) game.step(DT);
+  };
+
+  it('eine Gruppe klopft einmal und kommt dicht hintereinander herein', () => {
+    const game = visitGame('viewing', [
+      ['agent', 1],
+      ['couple', 2],
+    ]);
+    run(game, 3);
+    const events = game.drainEvents();
+    expect(events.filter((e) => e.kind === 'knock')).toHaveLength(1);
+    expect(game.visitors).toHaveLength(3);
+    expect(new Set(game.visitors.map((v) => v.party)).size).toBe(1);
+    expect(game.visitors.filter((v) => v.leader).map((v) => v.def.id)).toEqual(['agent']);
+  });
+
+  it('Gruppen gehen im Schritt des Langsamsten', () => {
+    const game = visitGame('crew', [
+      ['kids', 1],
+      ['handyman', 1],
+    ]);
+    run(game, 4);
+    const [kid, man] = game.visitors;
+    // Kinder wären doppelt so schnell, bleiben aber beim Handwerker
+    expect(kid!.dist - man!.dist).toBeLessThan(2.5);
+  });
+
+  it('Panik steckt an: flieht ein Kind, verlieren die anderen Mut', () => {
+    const game = visitGame('dare', [['kids', 3]]);
+    run(game, 2);
+    const [first, second, third] = game.visitors;
+    first!.courage = 0.1;
+    game.scare(first!, { id: 99, def: HAUNTS[0]!, slot: 0, readyAt: 0 });
+    expect(first!.state).toBe('fleeing');
+    const share = 1 - 0.35;
+    expect(second!.courage).toBeCloseTo(second!.def.courage * share);
+    expect(third!.courage).toBeCloseTo(third!.def.courage * share);
+    expect(game.drainEvents().filter((e) => e.kind === 'panic')).toHaveLength(2);
+  });
+
+  it('Panik kann mitreißen: wer schon wenig Mut hat, flieht mit', () => {
+    const game = visitGame('dare', [['kids', 2]]);
+    run(game, 2);
+    const [first, second] = game.visitors;
+    second!.courage = 3;
+    first!.courage = 0.1;
+    game.scare(first!, { id: 99, def: HAUNTS[0]!, slot: 0, readyAt: 0 });
+    expect(second!.state).toBe('fleeing');
+    const flees = game.drainEvents().filter((e) => e.kind === 'flee');
+    expect(flees.map((e) => e.kind === 'flee' && e.panic)).toEqual([false, true]);
+  });
+
+  it('ohne Maklerin laufen die Kaufinteressenten ratlos und langsamer', () => {
+    const game = visitGame('viewing', [
+      ['agent', 1],
+      ['couple', 1],
+    ]);
+    run(game, 3);
+    const [agent, couple] = game.visitors;
+    agent!.courage = 0.1;
+    game.scare(agent!, { id: 99, def: HAUNTS[0]!, slot: 0, readyAt: 0 });
+    const before = couple!.dist;
+    run(game, 1);
+    expect(couple!.dist - before).toBeCloseTo(couple!.def.speed * (1 - 0.45), 1);
   });
 });

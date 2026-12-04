@@ -75,7 +75,7 @@ Eine Mission dauert etwa 8 bis 15 Minuten: Vorbereitung und 8 bis 15 Wellen in e
 1. **Besucherliste lesen.** Wer kommt, mit bekannten Ängsten. Neue Typen zeigen nur ein Gerücht, der Rest ist „???“ und wird im Spiel entdeckt.
 2. **Deck wählen.** Herz, fünf Spukwesen, Kartenstapel (Abschnitt 5).
 3. **Dämmerung.** Mit dem Startvorrat an Schauder Spukstücke auf freie Plätze stellen und Fallen auf den Laufweg legen. Ohne Zeitdruck.
-4. **Nacht.** Besucher kommen durch Haustür, Kellerfenster oder Balkon und laufen zum Herz. Jeder Schrecken senkt ihren Mut. Wer flieht, lässt Schauder fallen.
+4. **Nacht.** Die Nacht läuft Stunde für Stunde bis zum Morgengrauen (im Code „Wellen“). In jeder Stunde klopfen ein oder mehrere **Besuche**: glaubwürdige Gruppen mit Anlass (siehe Abschnitt 4). Besucher kommen durch Haustür, Kellerfenster oder Balkon und laufen zum Herz. Jeder Schrecken senkt ihren Mut. Wer flieht, lässt Schauder fallen.
 5. **Zwischen den Wellen.** Eine Spukkarte ziehen, ausbauen, Riegel versetzen, nächste Welle ansehen.
 6. **Morgengrauen.** Auswertung mit bis zu drei Sternen und Belohnungen.
 
@@ -86,7 +86,7 @@ Eine Mission dauert etwa 8 bis 15 Minuten: Vorbereitung und 8 bis 15 Wellen in e
 | Mut | „Lebenspunkte“ eines Besuchers. Bei 0 flieht er | 20 bis 400 je nach Typ |
 | Schauder | Währung für Spukwesen und Ausbau, aus fliehenden Besuchern | 150 |
 | Spukenergie | Füllt sich durch Schauerketten, bezahlt Spukkarten | 0, höchstens 100 |
-| Hausfrieden | Leben des Hauses. Jeder Besucher am Herz kostet 1 bis 5 | 20 |
+| Hausfrieden | Leben des Hauses. Im Spiel als **Spiegel der Gräfin** (Herrenhaus): Jeder Besucher, der ihn erreicht, schlägt 1 bis 5 Risse hinein, bei 0 zerspringt er. Keine Zahl im HUD | 20 |
 
 ### Hausregeln
 
@@ -135,6 +135,21 @@ Jeder Besuchertyp reagiert auf jede Schreckensart auf eine von vier Arten:
 
 **Entdecken:** Ängste neuer Typen trägt das Spiel ins Bestiarium ein, sobald man sie beobachtet hat.
 
+### Besuche und Anlässe
+
+Besucher kommen nicht als Kolonne gleicher Figuren, sondern als glaubwürdige Gruppen mit einem Anlass. So entsteht eine kleine Geschichte pro Nacht, und die Gruppen bringen eigene Regeln mit. Daten: `src/game/data/occasions.json`, Nacht 1 in `herrenhaus-1.mission.json`.
+
+| Anlass | Wer kommt | Gruppenregel |
+|---|---|---|
+| Mutprobe | 3 bis 7 Kinder aus der Nachbarschaft | Panik steckt stark an (−35 % Mut für alle in der Nähe) |
+| Hausbesichtigung | Maklerin führt ein oder zwei Paare herum (nur früh am Abend) | Flieht die Maklerin, laufen die Kaufinteressenten ratlos und 45 % langsamer |
+| Reparaturauftrag | ein Handwerker allein | keine |
+| Notdienst | ein bis zwei Handwerker, mitten in der Nacht (Rohrbruch) | Panik steckt schwach an |
+| Bautrupp | mehrere Handwerker vor der Renovierung | Panik steckt schwach an |
+| Geisterjagd-Livestream | eine bis drei Influencerinnen | Panik steckt mittel an |
+
+Regeln für alle Gruppen: Sie kommen dicht hintereinander durch die Tür, gehen im Schritt des Langsamsten und nebeneinander versetzt. Panik wirkt nur auf Mitglieder im Umkreis von 4 Feldern und kann weitere mitreißen. Die Uhrzeit jeder Stunde passt zum Anlass (keine Besichtigung um Mitternacht).
+
 ### Besuchertypen (erster Satz)
 
 Die Tabelle stammt aus der ersten Konzeptrunde und wird für das moderne Setting erweitert (siehe unten).
@@ -149,6 +164,8 @@ Die Tabelle stammt aus der ersten Konzeptrunde und wird für das moderne Setting
 | Professor Skeptisch | ×½ | ×½ | ×½ | ×1 | ×1 | ×2 | Die ersten drei Schrecken prallen ab, außer Erscheinungen |
 | Oma Gertrud mit Dackel | ×1 | ×1 | ×1 | ♥ | ×2 | ×1 | Der Dackel bellt versteckte Fallen auf |
 | Spukprüfer vom Bauamt (Boss) | ×1 | ×1 | ×1 | ×1 | ×1 | ×½ | Versiegelt angekündigt ein Spukstück für 10 s, ein Schock bricht das ab |
+
+**Schon im Spiel:** Kaufinteressenten (junges Paar, Angst vor Dunkelheit und Schocks), begleiten die Maklerin.
 
 **Neu für das heutige Setting:** Paketbote, Hausverwaltung, Smart-Home-Techniker, Jugendclique, Hochzeitsgesellschaft, junge Familie, Babysitterin, Erbschaftsverwalter, Geisterjäger mit Kamera. Ihre Werte entstehen im Graubox-Prototyp.
 
@@ -219,6 +236,26 @@ Die Kampagne spielt auf einer Stadtkarte von Nebelfurt. Jedes Viertel hat 6 bis 
 - **Stufe 1 (jetzt):** Jede Figur ist ein Bild auf einem feinen Gitter. Knochen für Hüfte, Hals und Beine verformen es weich (Atmen, Gehen, Kopf, Erschrecken). Eigenes System in Three.js statt kostenpflichtiger Software.
 - **Stufe 2 (mit lokal erzeugten Assets):** Figuren aus Einzelteilen (Kopf, Haare, Hals, Oberkörper, Becken, Arme, Beine, Zubehör), 10–15 % Überlappung an Gelenken, Gesichter als Wechselteile (neutral, erschrocken, panisch, verzückt), etwa 1024 px hoch.
 - **Zwei Ansichten pro Figur:** schräg vorn und schräg hinten, je etwa 30° von oben. Gespiegelt ergibt das vier Laufrichtungen.
+
+### Bedienoberfläche
+
+Die Oberfläche gehört zur Fiktion, statt wie ein Werkzeug über dem Spiel zu liegen: Messingrahmen, dunkles Holz, Zierlinien, Überschriften in Fraktur-ähnlicher Kapitälchenschrift.
+
+- **Spiegel der Gräfin** oben links statt Lebenspunkten. Risse statt Zahl; derselbe Spiegel hängt im Haus am Ende des Laufwegs und bekommt dieselben Risse.
+- **Die Nacht** oben in der Mitte: Uhrzeit, Mond auf einer Bahn mit einer Raute pro Stunde, Morgengrauen als Ziel.
+- **Tür öffnen** statt „Welle starten“, darüber die Ankündigung „Um 21:00 klopft es“ mit Figuren und Anlass.
+- **Gästebuch** statt Besucherliste: Ablauf der Nacht mit Anlässen und die Angst-Tabelle.
+- Jedes Haus bekommt sein eigenes Herz-Objekt (Smart Home z. B. der Smart-Hub). Das Herrenhaus beginnt mit dem Spiegel.
+
+### First-Person-Modus (Muss-Feature fürs fertige Spiel)
+
+Man kann jederzeit in einen Besucher schlüpfen und das Haus mit seinen Augen sehen, wie bei klassischen Freizeitpark-Spielen. Ziel: den eigenen Grusel miterleben, Schrecken aus nächster Nähe sehen, Lust auf „noch eine Nacht“.
+
+- **Bedienung (geplant):** Besucher antippen, Knopf „Durch seine Augen“. Bauen ist in dieser Ansicht gesperrt, Spielzeit läuft weiter. Flieht der Besucher, rennt die Kamera mit ihm hinaus und kehrt dann zur Iso-Ansicht zurück.
+- **Grafikbedarf:** Räume müssen aus Augenhöhe glaubwürdig aussehen (Decken, Rückseiten von Möbeln, Türrahmen), Spukstücke brauchen Nahansichten und Animationen von vorn. Figuren als 2D-Bilder funktionieren weiter, weil sie sich zur Kamera drehen.
+- **Ton:** Raumklang aus Sicht des Besuchers (Schritte, Herzschlag, Flüstern von links/rechts).
+- **Technik schon vorbereitet:** Alle Teile arbeiten über die Schnittstelle `ViewCamera` (`src/engine/viewCamera.ts`). Die Iso-Kamera ist eine Umsetzung, `VisitorCamera` eine zweite mit perspektivischer Kamera auf Augenhöhe, die dem Besucher weich folgt. Beim Entwickeln lässt sie sich mit `?blick=besucher` ausprobieren. Die Figur, in der die Kamera steckt, wird ausgeblendet.
+- **Umfang:** nach dem zweiten Haus, vor der Steam-Version.
 
 ### Asset-Pipeline
 
@@ -324,6 +361,9 @@ Getestet wird laufend mit Toms Bekanntenkreis über die Web-Vorschau. Nach jeder
 | 03.12.2026 | Repository bleibt **öffentlich**, weil der kostenlose GitHub-Pages-Link für den Testkreis das braucht |
 | 03.12.2026 | Polish-Grundlagen früh anlegen: UX-System, Game Feel, Sound, Einstieg, Barrierefreiheit, Leistungsbudget, Speicherstand. Leitlinien unter `docs/` |
 | 03.12.2026 | Mehrsprachig, zu Beginn Deutsch und Englisch |
+| 04.12.2026 | Lebenspunkte werden zum **Spiegel der Gräfin**, der Risse bekommt und zerspringt (Tom wählte ihn statt Herz oder Kerzen) |
+| 04.12.2026 | Wellen werden zu **Besuchen mit Anlass** über eine Nacht mit Uhrzeit; Gruppen mit Panik-Ansteckung und Anführerin |
+| 04.12.2026 | **First-Person-Modus** aus Sicht eines Besuchers ist Muss-Feature fürs fertige Spiel; Kamera-Schnittstelle schon angelegt |
 
 ---
 
