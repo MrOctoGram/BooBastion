@@ -32,6 +32,7 @@ import { SCARE_TYPES, type MapDef, type ScareType, type VisitorDef } from '../ga
 import { drawIcon, SCARE_COLORS } from '../ui/icons';
 import { drawMirror, MIRROR } from '../ui/mirror';
 import { furnish } from '../game/rooms';
+import { fearOf, fearStage, pulseOf, type FearStage } from '../game/fear';
 import { buildRooms, type RoomVisuals } from './roomView';
 
 /**
@@ -70,9 +71,17 @@ interface VisitorView {
   root: Group;
   figure: Sprite;
   material: SpriteMaterial;
-  barFg: Sprite;
   badge: Sprite;
-  barWidth: number;
+  /** Sprechblase neben dem Kopf: ? (nervös), Schweißtropfen (zittert), ! (flieht) */
+  bubble: Sprite;
+  stage: FearStage;
+  /** Herzschlag: zählt Schläge hoch, die Blase pocht im Takt */
+  beat: number;
+  /** Aufpoppen der Blase bei neuer Angststufe 1 → 0 */
+  pop: number;
+  /** Nervöses Umsehen: Restdauer des Blicks zurück und Zeit bis zum nächsten */
+  glance: number;
+  nextGlance: number;
   facingRight: boolean;
   phase: number;
   /** Treffer-Blitz 1 → 0 und Farbe der Schreckensart */
@@ -102,6 +111,7 @@ export class ManorView {
   private readonly figureTextures = new Map<string, { right: Texture; left: Texture }>();
   private readonly figureAspect = new Map<string, number>();
   private readonly badgeTextures = new Map<string, Texture>();
+  private readonly bubbleTextures = new Map<FearStage, Texture>();
   private readonly visitorViews = new Map<number, VisitorView>();
   private readonly hauntViews = new Map<number, Group>();
   private readonly slotRings: Mesh[] = [];
@@ -408,39 +418,94 @@ export class ManorView {
     figure.visible = false;
     root.add(figure);
 
-    const barWidth = 0.8;
     const top = v.def.height + 0.1;
-    const barBg = new Sprite(new SpriteMaterial({ color: 0x0c0a0e, depthTest: false }));
-    barBg.center.set(0, 0.5);
-    barBg.scale.set(barWidth + 0.06, 0.13, 1);
-    barBg.position.set(-(barWidth + 0.06) / 2, top, 0);
-    barBg.renderOrder = 10;
-    const barFg = new Sprite(new SpriteMaterial({ color: 0xe8e2d6, depthTest: false }));
-    barFg.center.set(0, 0.5);
-    barFg.scale.set(barWidth, 0.08, 1);
-    barFg.position.set(-barWidth / 2, top, 0);
-    barFg.renderOrder = 11;
     const badge = new Sprite(
       new SpriteMaterial({ map: this.badgeTexture(v.def), depthTest: false }),
     );
     badge.scale.set(1.1, 0.275, 1);
-    badge.position.set(0, top + 0.27, 0);
+    badge.position.set(0, top + 0.12, 0);
     badge.renderOrder = 12;
-    root.add(barBg, barFg, badge);
+    // Angst-Blase rechts neben dem Kopf (Bildschirm-rechts)
+    const bubble = new Sprite(new SpriteMaterial({ depthTest: false, transparent: true }));
+    bubble.center.set(0, 0);
+    bubble.position
+      .copy(SCREEN_RIGHT)
+      .multiplyScalar(0.22)
+      .setY(v.def.height - 0.15);
+    bubble.renderOrder = 13;
+    bubble.visible = false;
+    bubble.userData.base = 0.42;
+    root.add(badge, bubble);
+    figure.userData.visitor = v.id;
     this.scene.add(root);
     return {
       root,
       figure,
       material,
-      barFg,
       badge,
-      barWidth,
+      bubble,
+      stage: 'calm',
+      beat: 0,
+      pop: 0,
+      glance: 0,
+      nextGlance: 1 + ((v.id * 0.61) % 1.5),
       facingRight: true,
       phase: (v.id * 0.37) % (Math.PI * 2),
       hit: 0,
       hitColor: new Color(1, 1, 1),
       jump: 0,
     };
+  }
+
+  /** Sprechblase je Angststufe: Form und Farbe zugleich, damit sie auch ohne Farbe lesbar ist. */
+  private bubbleTexture(stage: FearStage): Texture | null {
+    if (stage === 'calm') return null;
+    const cached = this.bubbleTextures.get(stage);
+    if (cached) return cached;
+    const tex = canvasTexture(96, 96, (g) => {
+      g.fillStyle = 'rgba(12,10,14,0.9)';
+      g.strokeStyle = stage === 'fleeing' ? '#ff8a7a' : '#e8e2d6';
+      g.lineWidth = 4;
+      g.beginPath();
+      g.ellipse(52, 42, 38, 34, 0, 0, Math.PI * 2);
+      g.moveTo(24, 66);
+      g.lineTo(10, 92);
+      g.lineTo(40, 74);
+      g.fill();
+      g.stroke();
+      g.fillStyle = 'rgba(12,10,14,0.9)';
+      g.beginPath();
+      g.ellipse(52, 42, 35, 31, 0, 0, Math.PI * 2);
+      g.fill();
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      if (stage === 'nervous') {
+        g.fillStyle = '#f0c93c';
+        g.font = 'bold 54px Alegreya, Georgia, serif';
+        g.fillText('?', 52, 45);
+      } else if (stage === 'fleeing') {
+        g.fillStyle = '#ff6a5a';
+        g.font = 'bold 60px Alegreya, Georgia, serif';
+        g.fillText('!', 52, 45);
+      } else {
+        // Schweißtropfen
+        const drop = (x: number, y: number, r: number) => {
+          g.beginPath();
+          g.moveTo(x, y - r * 2.1);
+          g.quadraticCurveTo(x + r * 1.1, y - r * 0.4, x + r, y + r * 0.2);
+          g.arc(x, y + r * 0.2, r, 0, Math.PI);
+          g.quadraticCurveTo(x - r * 1.1, y - r * 0.4, x, y - r * 2.1);
+          g.fill();
+        };
+        g.fillStyle = '#8fd0ff';
+        drop(40, 44, 11);
+        drop(66, 52, 8);
+        g.fillStyle = 'rgba(255,255,255,0.8)';
+        g.fillRect(36, 42, 3, 8);
+      }
+    });
+    this.bubbleTextures.set(stage, tex);
+    return tex;
   }
 
   // ---------- Spukwesen ----------
@@ -711,30 +776,70 @@ export class ManorView {
 
   private updateVisitorView(view: VisitorView, v: Visitor, dt: number): void {
     const def = v.def;
+    const fear = fearOf(v);
+    const stage = fearStage(v);
+    const calmMotion = document.documentElement.dataset.motion === 'reduced';
+
+    // Neue Angststufe: Blase wechselt und poppt kurz auf
+    if (stage !== view.stage) {
+      const worse = stage !== 'calm' && view.stage !== 'fleeing';
+      view.stage = stage;
+      const tex = this.bubbleTexture(stage);
+      view.bubble.visible = tex !== null;
+      if (tex) {
+        view.bubble.material.map = tex;
+        view.bubble.material.needsUpdate = true;
+      }
+      if (worse) view.pop = 1;
+    }
+
     // Blickrichtung: nach Bildschirm-rechts oder -links laufen
     const screenDx = v.dx * SCREEN_RIGHT.x + v.dz * SCREEN_RIGHT.z;
     if (Math.abs(screenDx) > 0.2) view.facingRight = screenDx > 0;
-    const tex = this.figureTexture(def, view.facingRight);
+    // Nervös: ab und zu über die Schulter zurückschauen, je mehr Angst, desto öfter
+    if ((stage === 'nervous' || stage === 'trembling') && v.state !== 'fascinated') {
+      view.nextGlance -= dt;
+      if (view.nextGlance <= 0) {
+        view.glance = 0.35 + Math.random() * 0.2;
+        view.nextGlance = (stage === 'trembling' ? 0.8 : 1.6) + Math.random() * 1.2;
+      }
+    }
+    view.glance = Math.max(0, view.glance - dt);
+    const facing = view.glance > 0 ? !view.facingRight : view.facingRight;
+    const tex = this.figureTexture(def, facing);
     if (tex && view.material.map !== tex) {
       view.material.map = tex;
       view.material.needsUpdate = true;
-      const aspect = this.figureAspect.get(def.sprite) ?? 0.6;
-      view.figure.scale.set(def.height * aspect, def.height, 1);
-      view.figure.visible = true;
+      if (!view.figure.visible) {
+        const aspect = this.figureAspect.get(def.sprite) ?? 0.6;
+        view.figure.scale.set(def.height * aspect, def.height, 1);
+        view.figure.visible = true;
+      }
     }
 
-    view.phase += dt * (v.state === 'fleeing' ? 18 : 9) * def.speed;
+    // Mit der Angst werden die Schritte hastiger
+    view.phase += dt * (v.state === 'fleeing' ? 18 : 9 * (1 + fear * 0.5)) * def.speed;
     const walking = v.state === 'walking' || v.state === 'fleeing';
     // Schreck-Sprung: Figur hüpft hoch, bevor sie wegrennt
     view.jump = Math.max(0, view.jump - dt * 3);
     const hop = Math.sin(view.jump * Math.PI) * 0.45;
-    view.root.position.set(v.x, (walking ? Math.abs(Math.sin(view.phase)) * 0.05 : 0) + hop, v.z);
+    // Zittern: kleines, schnelles Beben quer zur Blickrichtung
+    const shiver =
+      stage === 'trembling' && !calmMotion ? Math.sin(this.time * 47 + view.phase) * 0.022 : 0;
+    view.root.position.set(
+      v.x + SCREEN_RIGHT.x * shiver,
+      (walking ? Math.abs(Math.sin(view.phase)) * 0.05 : 0) + hop,
+      v.z + SCREEN_RIGHT.z * shiver,
+    );
 
     if (v.state === 'fascinated') {
       view.material.color.setRGB(1, 0.85, 0.95);
     } else if (v.state === 'fleeing') {
       view.material.color.setRGB(0.75, 0.75, 0.8);
       view.material.opacity = Math.min(1, v.dist / 3);
+    } else if (stage === 'trembling') {
+      // blass vor Angst
+      view.material.color.setRGB(0.88, 0.92, 1);
     } else {
       view.material.color.setRGB(1, 1, 1);
     }
@@ -745,19 +850,37 @@ export class ManorView {
       view.material.color.multiplyScalar(1 + view.hit * 0.8);
     }
     const aspect = this.figureAspect.get(def.sprite) || 0.6;
-    const squash = 1 - view.hit * 0.12 + Math.sin(view.jump * Math.PI) * 0.1;
+    // geduckte Haltung, je mehr Angst
+    const crouch = stage === 'trembling' ? 0.94 : stage === 'nervous' ? 0.975 : 1;
+    const squash = (1 - view.hit * 0.12 + Math.sin(view.jump * Math.PI) * 0.1) * crouch;
     if (view.figure.visible)
       view.figure.scale.set(def.height * aspect * (2 - squash), def.height * squash, 1);
 
-    const share = Math.max(0, v.courage / def.courage);
-    view.barFg.scale.x = Math.max(0.0001, view.barWidth * share);
-    view.barFg.material.color.set(share > 0.5 ? 0xe8e2d6 : share > 0.25 ? 0xf0c93c : 0xff3b4a);
-    // Schild ausblenden, wenn die Person flieht; Mutbalken erst nach dem ersten Treffer.
-    // Weniger Sprites = weniger Zeichenaufrufe (Leistungsbudget) und ein ruhigeres Bild.
-    const showBar = v.state !== 'fleeing' && share < 1;
-    for (const child of view.root.children)
-      if (child !== view.figure)
-        child.visible = child === view.badge ? v.state !== 'fleeing' : showBar;
+    // Herzschlag: die Blase pocht im Puls des Besuchers (doppelter Schlag: ba-dum)
+    if (view.bubble.visible) {
+      view.beat += dt * (pulseOf(v) / 60);
+      const p = view.beat % 1;
+      const thump = calmMotion
+        ? 0
+        : Math.exp(-p * 12) + 0.6 * (p > 0.2 ? Math.exp(-(p - 0.2) * 12) : 0);
+      view.pop = Math.max(0, view.pop - dt * 4);
+      const size =
+        (view.bubble.userData.base as number) *
+        (1 + thump * 0.14 + Math.sin(view.pop * Math.PI) * 0.5);
+      view.bubble.scale.set(size, size, 1);
+      view.bubble.material.opacity = v.state === 'fleeing' ? Math.min(1, v.dist / 3) : 1;
+    }
+    view.badge.visible = v.state !== 'fleeing';
+  }
+
+  /** Welcher Besucher ist unter dem Bildschirmpunkt? (für genaue Werte per Halten/Zeigen) */
+  pickVisitor(ndcX: number, ndcY: number, camera: Camera): number | null {
+    this.raycaster.setFromCamera(new Vector2(ndcX, ndcY), camera);
+    const figures = [...this.visitorViews.values()]
+      .filter((view) => view.figure.visible && view.root.visible)
+      .map((view) => view.figure);
+    const hit = this.raycaster.intersectObjects(figures, false)[0];
+    return hit ? (hit.object.userData.visitor as number) : null;
   }
 
   /** Welche Bauplatz-Nummer liegt unter dem Bildschirmpunkt? */

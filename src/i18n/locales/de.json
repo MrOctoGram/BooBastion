@@ -176,5 +176,13 @@
   "build.titleIn": "{room}: Spuk aufstellen",
   "build.fits": "passt, +{pct} %",
   "build.misfit": "fremd, −{pct} %",
-  "haunt.crockery": "Fliegendes Geschirr"
+  "haunt.crockery": "Fliegendes Geschirr",
+  "fear.calm": "gelassen",
+  "fear.nervous": "nervös, sieht sich um",
+  "fear.trembling": "zittert, kurz vor der Flucht",
+  "fear.fleeing": "flieht",
+  "fear.fascinated": "fasziniert",
+  "fear.courage": "Mut {now} von {max}",
+  "fear.pulse": "Puls {bpm}",
+  "tut.body": "Angst sieht man: Wer sich umsieht, wird nervös. Wer zittert, flieht bald. Halte eine Figur gedrückt (oder zeige mit der Maus darauf) für genaue Werte."
 }

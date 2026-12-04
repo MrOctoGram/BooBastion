@@ -408,6 +408,20 @@
   transform: none;
 }
 
+/* Genaue Werte eines Besuchers (Halten oder Zeigen), sitzt über der Figur */
+.visitor-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  translate: -50% -100%;
+  text-align: center;
+  white-space: nowrap;
+}
+.visitor-info .vi-stage {
+  color: var(--c-ink-muted);
+  font-style: italic;
+}
+
 /* ---------- Kurzmeldung ---------- */
 .toast {
   position: fixed;

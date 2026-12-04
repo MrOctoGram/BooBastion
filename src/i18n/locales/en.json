@@ -176,5 +176,13 @@
   "build.titleIn": "{room}: place a haunting",
   "build.fits": "fits, +{pct}%",
   "build.misfit": "out of place, −{pct}%",
-  "haunt.crockery": "Flying crockery"
+  "haunt.crockery": "Flying crockery",
+  "fear.calm": "calm",
+  "fear.nervous": "nervous, glancing around",
+  "fear.trembling": "trembling, about to bolt",
+  "fear.fleeing": "fleeing",
+  "fear.fascinated": "fascinated",
+  "fear.courage": "Courage {now} of {max}",
+  "fear.pulse": "Pulse {bpm}",
+  "tut.body": "You can see fear: glancing around means nervous, trembling means they will bolt soon. Press and hold a figure (or point at it with the mouse) for exact values."
 }

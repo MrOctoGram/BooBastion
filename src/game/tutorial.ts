@@ -103,6 +103,7 @@ export class Tutorial {
       switch (e.kind) {
         case 'scare':
           this.once('tip:badge', { text: 'tut.badge', target: { kind: 'visitor', id: e.visitor } });
+          this.once('tip:body', { text: 'tut.body', target: { kind: 'visitor', id: e.visitor } });
           if (e.reaction === 2) this.once('tip:fear', { text: 'tut.fear', target: null });
           if (e.reaction === 0.5) this.once('tip:tough', { text: 'tut.tough', target: null });
           if (e.chain >= 2) this.once('tip:chain', { text: 'tut.chain', target: null });
