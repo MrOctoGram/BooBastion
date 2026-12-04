@@ -1,7 +1,8 @@
 import { dictionaries, locales, type I18n } from '../i18n';
+import type { Settings, SettingsStore } from '../settings';
 
 /** Einstellungen im Pausenmenü: Sprache, Vollbild und Versionsanzeige. */
-export function setupHud(i18n: I18n, version: string): void {
+export function setupHud(i18n: I18n, settings: SettingsStore, version: string): void {
   const langGroup = document.getElementById('set-lang')!;
   langGroup.innerHTML = locales
     .map(
@@ -16,19 +17,35 @@ export function setupHud(i18n: I18n, version: string): void {
     }),
   );
 
+  const toggles: [keyof Settings, string][] = [
+    ['shake', 'set-shake'],
+    ['vibration', 'set-vibration'],
+  ];
+  for (const [key, id] of toggles) {
+    document.getElementById(id)!.addEventListener('click', () => {
+      settings.set(key, !settings.get()[key]);
+    });
+  }
+  // Vibration gibt es z. B. auf dem iPhone nicht: dann Zeile ausblenden
+  document.getElementById('row-vibration')!.hidden = !('vibrate' in navigator);
+
   const fsButton = document.getElementById('btn-fullscreen')!;
+  const setToggle = (el: HTMLElement, on: boolean) => {
+    el.setAttribute('aria-checked', String(on));
+    el.textContent = i18n.t(on ? 'settings.on' : 'settings.off');
+  };
   const render = () => {
+    for (const [key, id] of toggles) setToggle(document.getElementById(id)!, !!settings.get()[key]);
     langGroup.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
       b.setAttribute('aria-pressed', String(b.dataset.locale === i18n.locale));
     });
     langGroup.setAttribute('aria-label', i18n.t('settings.language'));
-    const on = !!document.fullscreenElement;
-    fsButton.setAttribute('aria-checked', String(on));
-    fsButton.textContent = i18n.t(on ? 'settings.on' : 'settings.off');
+    setToggle(fsButton, !!document.fullscreenElement);
     const el = document.getElementById('version');
     if (el) el.textContent = i18n.t('hud.version', { version });
   };
   render();
+  settings.onChange(render);
   i18n.onChange(() => {
     i18n.apply();
     render();
