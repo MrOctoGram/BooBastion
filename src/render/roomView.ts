@@ -1,5 +1,4 @@
-import type {
-  MeshToonMaterial} from 'three';
+import type { MeshToonMaterial } from 'three';
 import {
   AdditiveBlending,
   BoxGeometry,
