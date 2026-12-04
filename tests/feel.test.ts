@@ -79,26 +79,17 @@ describe('Game Feel', () => {
 });
 
 describe('Einstellungen', () => {
-  const memory = () => {
-    const data = new Map<string, string>();
-    return {
-      getItem: (k: string) => data.get(k) ?? null,
-      setItem: (k: string, v: string) => void data.set(k, v),
-    };
-  };
-
-  it('Standardwerte ohne Speicher', () => {
-    expect(new SettingsStore(null).get()).toEqual(DEFAULTS);
+  it('Standardwerte ohne gespeicherten Stand', () => {
+    expect(new SettingsStore().get()).toEqual(DEFAULTS);
   });
 
-  it('speichert und lädt, ignoriert Kaputtes und Fremdes', () => {
-    const m = memory();
-    const a = new SettingsStore(m);
+  it('meldet Änderungen zum Speichern, ignoriert Kaputtes und Fremdes', () => {
+    const saved: unknown[] = [];
+    const a = new SettingsStore({}, (s) => saved.push(s));
     a.set('shake', false);
-    expect(new SettingsStore(m).get().shake).toBe(false);
-    m.setItem('boobastion.settings.v1', '{"shake":"ja","fremd":1}');
-    expect(new SettingsStore(m).get()).toEqual(DEFAULTS);
-    m.setItem('boobastion.settings.v1', 'kaputt');
-    expect(new SettingsStore(m).get()).toEqual(DEFAULTS);
+    expect(saved).toHaveLength(1);
+    expect(new SettingsStore(saved[0]).get().shake).toBe(false);
+    expect(new SettingsStore({ shake: 'ja', fremd: 1 }).get()).toEqual(DEFAULTS);
+    expect(new SettingsStore('kaputt').get()).toEqual(DEFAULTS);
   });
 });

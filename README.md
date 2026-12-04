@@ -49,6 +49,7 @@ Regeln für Bedienung, Design-Tokens und UI-Bausteine: [`docs/ux/leitfaden.md`](
 
 - `?stress=100` an die Adresse hängen: Leistungstest mit 100 Besuchern und Bildrate.
 - `?perf` zeigt Bildrate, Bildzeit, Zeichenaufrufe und Qualitätsstufe. Grenzen und Messmethode: [`docs/technik/leistungsbudget.md`](docs/technik/leistungsbudget.md).
+- Spielstand: ein versionierter Stand mit Sicherung, Migrationen und Export. Regeln: [`docs/technik/speicherstand.md`](docs/technik/speicherstand.md).
 - `npm run budget` prüft nach dem Build die Dateigrößen (läuft auch in CI).
 - `tests/balance.test.ts` spielt die Mission ohne Bildschirm mit verschiedenen Strategien durch (ohne Spuk verloren, gemischter Spuk gewinnt).
 

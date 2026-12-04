@@ -38,13 +38,7 @@ describe('Barrierefreiheit', () => {
   });
 
   it('ungültige Auswahlwerte fallen auf den Standard zurück', () => {
-    const data = new Map<string, string>([
-      [
-        'boobastion.settings.v1',
-        JSON.stringify({ textSize: 5, palette: 'bunt', motion: 'reduced' }),
-      ],
-    ]);
-    const s = new SettingsStore({ getItem: (k) => data.get(k) ?? null, setItem: () => undefined });
+    const s = new SettingsStore({ textSize: 5, palette: 'bunt', motion: 'reduced' });
     expect(s.get().textSize).toBe(DEFAULTS.textSize);
     expect(s.get().palette).toBe(DEFAULTS.palette);
     expect(s.get().motion).toBe('reduced');

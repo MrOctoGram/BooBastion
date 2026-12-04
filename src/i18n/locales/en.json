@@ -138,5 +138,16 @@
   "settings.motion": "Motion",
   "settings.motionAuto": "System",
   "settings.motionReduced": "Reduced",
-  "settings.motionFull": "Full"
+  "settings.motionFull": "Full",
+  "end.best": "Best so far: {stars} · won {wins}×",
+  "settings.save": "Save data",
+  "save.export": "Back up",
+  "save.import": "Restore",
+  "save.exported": "Copied. Keep the text to restore your progress on another device.",
+  "save.exportFailed": "Copying failed. Select the text and copy it yourself.",
+  "save.pasteHere": "Paste your backup text here and tap Apply.",
+  "save.apply": "Apply",
+  "save.imported": "Save data restored.",
+  "save.importFailed": "This text is not valid save data.",
+  "save.readOnly": "This save data comes from a newer version and will not be changed."
 }

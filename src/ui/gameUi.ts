@@ -495,6 +495,14 @@ export class GameUi {
     $('end-again').focus({ preventScroll: true });
   }
 
+  /** Bisherige Bestleistung auf dem Endbildschirm */
+  showBest(stars: number, wins: number): void {
+    $('end-best').textContent =
+      wins > 0
+        ? this.i18n.t('end.best', { stars: '★'.repeat(stars) + '☆'.repeat(3 - stars), wins })
+        : '';
+  }
+
   private async shareReport(): Promise<void> {
     const text = this.cb.getReportText();
     const result = await shareOrCopy(text);

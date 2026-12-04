@@ -8,7 +8,9 @@ import { ManorView } from './render/manorView';
 import { GameUi } from './ui/gameUi';
 import { setupHud } from './ui/hud';
 import { Tooltips } from './ui/tooltip';
-import { createSettings } from './settings';
+import { SettingsStore } from './settings';
+import { openSave } from './save/save';
+import { setupSaveUi } from './ui/saveUi';
 import { Feel } from './feel/feel';
 import { AudioEngine } from './audio/audio';
 import { VISITORS } from './game/content';
@@ -24,30 +26,22 @@ import { deviceLabel, rememberRound, reportText } from './ui/report';
 /** Spiellogik läuft in festen Schritten, unabhängig von der Bildrate. */
 const STEP = 1 / 30;
 
-const i18n = createI18n();
+// Speicherstand zuerst: Sprache, Einstellungen, Einführung und Fortschritt kommen von dort
+const save = openSave();
+const i18n = createI18n(save.get().locale);
 i18n.apply();
-const settings = createSettings();
+i18n.onChange((locale) => save.update((d) => void (d.locale = locale)));
+const settings = new SettingsStore(save.get().settings, (s) =>
+  save.update((d) => void (d.settings = { ...s })),
+);
 applyAccess(settings.get());
 
-// Einführung: was dieses Gerät schon gesehen hat
-const TUTORIAL_KEY = 'boobastion.tutorial.v1';
-function loadTutorial(): TutorialMemory {
-  try {
-    const raw = localStorage.getItem(TUTORIAL_KEY);
-    return raw ? { ...EMPTY_MEMORY, ...(JSON.parse(raw) as TutorialMemory) } : EMPTY_MEMORY;
-  } catch {
-    return EMPTY_MEMORY;
-  }
-}
-function saveTutorial(m: TutorialMemory): void {
-  try {
-    localStorage.setItem(TUTORIAL_KEY, JSON.stringify(m));
-  } catch {
-    // Speicher gesperrt: Einführung kommt dann beim nächsten Mal wieder
-  }
-}
+const loadTutorial = (): TutorialMemory => save.get().tutorial;
+const saveTutorial = (m: TutorialMemory) =>
+  save.update((d) => void (d.tutorial = { guided: m.guided, seen: [...m.seen] }));
 let tutorialReset: () => void = () => undefined;
 setupHud(i18n, settings, __APP_VERSION__, () => tutorialReset());
+setupSaveUi(i18n, save);
 new Tooltips(i18n);
 registerServiceWorker();
 
@@ -236,7 +230,14 @@ function start(container: HTMLElement): void {
           loadMs: Math.round(loadMs),
           quality: governor.worstLevel,
         });
-        lastReport = reportText(report, i18n, rememberRound(report));
+        lastReport = reportText(report, i18n, rememberRound(report, save));
+        const best = save.recordMission(
+          game.mission.id,
+          game.phase === 'won',
+          game.stars(),
+          game.houseHealth,
+        );
+        ui.showBest(best.stars, best.wins);
       }
     }
     view.handleEvents(events);

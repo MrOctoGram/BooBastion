@@ -332,6 +332,24 @@ body {
   margin-top: var(--sp-3);
 }
 
+.end-best {
+  font-size: var(--fs-sm);
+}
+
+.end-best:empty,
+.report-text:empty + .report-status:empty {
+  display: none;
+}
+
+.save-box {
+  grid-column: 1 / -1;
+  text-align: left;
+}
+
+.save-box[hidden] {
+  display: none;
+}
+
 .report {
   margin-top: 14px;
   padding-top: 10px;
