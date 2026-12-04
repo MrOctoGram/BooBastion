@@ -320,7 +320,9 @@ Getestet wird laufend mit Toms Bekanntenkreis über die Web-Vorschau. Nach jeder
 | 03.12.2026 | Ansicht **isometrisch**, Setting **heute** (alte Geister in heutigen Häusern) |
 | 03.12.2026 | Stadt mit Vierteln und Haustypen, Geister aus der Bauzeit |
 | 03.12.2026 | Release 1: **Herrenhaus + Smart Home**. Studentenwohnheim ist Favorit für Haus 3 |
-| 03.12.2026 | Zielgruppe ab etwa 10 Jahren, Repository privat, erst Hobbyprojekt, langfristig Steam |
+| 03.12.2026 | Zielgruppe ab etwa 10 Jahren, erst Hobbyprojekt, langfristig Steam |
+| 03.12.2026 | Repository bleibt **öffentlich**, weil der kostenlose GitHub-Pages-Link für den Testkreis das braucht |
+| 03.12.2026 | Polish-Grundlagen früh anlegen: UX-System, Game Feel, Sound, Einstieg, Barrierefreiheit, Leistungsbudget, Speicherstand. Leitlinien unter `docs/` |
 | 03.12.2026 | Mehrsprachig, zu Beginn Deutsch und Englisch |
 
 ---

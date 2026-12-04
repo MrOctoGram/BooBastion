@@ -16,6 +16,10 @@ export const ICON_PATHS = {
   energy:
     'M12 2a10 10 0 1 0 10 10h-2.5A7.5 7.5 0 1 1 12 4.5 5 5 0 1 1 7 9.5h2.5A2.5 2.5 0 1 0 12 7z',
   house: 'M12 3 2 11h3v10h5v-6h4v6h5V11h3z',
+  pause: 'M6 4h4v16H6zM14 4h4v16h-4z',
+  play: 'M7 4v16l13-8z',
+  fast: 'M2 5v14l9-7zM12 5v14l9-7z',
+  book: 'M4 3h11a3 3 0 0 1 3 3v15H7a3 3 0 0 1-3-3zm3 15h9v-2H7a1 1 0 0 0 0 2zM8 7v2h7V7zm0 4v2h5v-2z',
 } as const;
 
 export type IconName = keyof typeof ICON_PATHS;

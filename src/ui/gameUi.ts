@@ -1,14 +1,14 @@
 import { HAUNTS, visitorById } from '../game/content';
 import type { Game, GameEvent } from '../game/simulation';
-import { SCARE_TYPES, type Reaction } from '../game/types';
+import { SCARE_TYPES, type HauntDef, type Reaction } from '../game/types';
 import type { I18n, MessageKey } from '../i18n';
 import { iconSvg, SCARE_COLORS } from './icons';
 import { shareOrCopy } from './report';
 
 /**
- * Bedienoberfläche der Graubox als HTML über dem Spielbild.
- * Wird bei jedem Bild mit `update()` aufgefrischt, reagiert auf Klicks und meldet
- * Bauwünsche an das Spiel.
+ * Bedienoberfläche als HTML über dem Spielbild.
+ * Wird bei jedem Bild mit `update()` aufgefrischt, reagiert auf Klicks, Tippen und
+ * Tasten und meldet Wünsche an das Spiel. Regeln: docs/ux/leitfaden.md
  */
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -32,13 +32,22 @@ export interface GameUiCallbacks {
   /** Liefert den Text des Testberichts der gerade beendeten Runde */
   getReportText(): string;
   onSpeedChange(speed: number): void;
+  onPauseChange(paused: boolean): void;
   onSelectSlot(slot: number | null, range: number): void;
 }
 
+/** Wie lange der Bestätigungs-Zustand bei gefährlichen Aktionen hält */
+const CONFIRM_MS = 3000;
+
 export class GameUi {
   private selectedSlot: number | null = null;
+  /** Touch: erst antippen (Vorschau), dann nochmal tippen (aufstellen) */
+  private armedHaunt: string | null = null;
   private speed = 1;
+  private paused = false;
   private lastRender = '';
+  private lastPointer: string = 'mouse';
+  private restartArmedUntil = 0;
   private floatLayer = $('floats');
 
   constructor(
@@ -46,25 +55,33 @@ export class GameUi {
     private readonly i18n: I18n,
     private readonly cb: GameUiCallbacks,
   ) {
-    $('btn-wave').addEventListener('click', () => {
-      if (this.game.phase === 'build') {
-        this.closeSheet();
-        this.game.startWave();
-      } else if (this.game.phase === 'wave') {
-        this.speed = this.speed === 1 ? 2 : 1;
-        this.cb.onSpeedChange(this.speed);
-      }
-      this.lastRender = '';
-    });
+    document.addEventListener(
+      'pointerdown',
+      (e) => (this.lastPointer = e.pointerType || 'mouse'),
+      true,
+    );
+    $('btn-wave').addEventListener('click', () => this.primaryAction());
+    $('btn-speed').addEventListener('click', () => this.toggleSpeed());
     $('btn-visitors').addEventListener('click', () => this.showBriefing(false));
-    $('briefing-close').addEventListener('click', () => ($('briefing').hidden = true));
+    $('btn-pause').addEventListener('click', () => this.setPaused(true));
+    $('pause-resume').addEventListener('click', () => this.setPaused(false));
+    $('pause-restart').addEventListener('click', () => this.restartFromPause());
+    $('briefing-close').addEventListener('click', () => this.closeBriefing());
     $('sheet-close').addEventListener('click', () => this.closeSheet());
     $('end-again').addEventListener('click', () => this.cb.onRestart());
     $('end-report').addEventListener('click', () => void this.shareReport());
+    document.addEventListener('keydown', (e) => this.onKey(e));
+    // Wer die App verlässt (Anruf, anderer Tab), findet das Spiel pausiert wieder
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && this.game.phase === 'wave') this.setPaused(true);
+    });
+    $('icon-visitors').innerHTML = iconSvg('book', 'currentColor', 20);
+    $('btn-pause').innerHTML = iconSvg('pause', 'currentColor', 22);
     i18n.onChange(() => {
       this.lastRender = '';
       if (!$('briefing').hidden) this.renderBriefing();
       if (this.selectedSlot !== null) this.openSlot(this.selectedSlot);
+      this.renderPause();
     });
   }
 
@@ -73,9 +90,88 @@ export class GameUi {
     this.speed = 1;
     this.cb.onSpeedChange(1);
     this.closeSheet();
+    this.setPaused(false);
     $('end').hidden = true;
     this.lastRender = '';
     this.floatLayer.replaceChildren();
+  }
+
+  // ---------- Hauptaktionen ----------
+
+  private primaryAction(): void {
+    if (this.game.phase !== 'build') return;
+    this.closeSheet();
+    this.game.startWave();
+    this.lastRender = '';
+  }
+
+  private toggleSpeed(): void {
+    this.speed = this.speed === 1 ? 2 : 1;
+    this.cb.onSpeedChange(this.speed);
+    this.lastRender = '';
+  }
+
+  setPaused(paused: boolean): void {
+    if (paused === this.paused) return;
+    if (paused && (this.game.phase === 'won' || this.game.phase === 'lost')) return;
+    this.paused = paused;
+    this.restartArmedUntil = 0;
+    this.renderPause();
+    $('pause').hidden = !paused;
+    if (paused) $('pause-resume').focus({ preventScroll: true });
+    this.cb.onPauseChange(paused || !$('briefing').hidden);
+  }
+
+  private renderPause(): void {
+    const t = this.i18n.t.bind(this.i18n);
+    $('pause-resume').textContent = t('pause.resume');
+    const confirming = performance.now() < this.restartArmedUntil;
+    const restart = $('pause-restart');
+    restart.textContent = t(confirming ? 'pause.restartConfirm' : 'pause.restart');
+    restart.classList.toggle('btn-danger', confirming);
+  }
+
+  /** Gefährliche Aktion: erster Tipp fragt nach, zweiter Tipp innerhalb von 3 s führt aus. */
+  private restartFromPause(): void {
+    if (performance.now() < this.restartArmedUntil) {
+      this.cb.onRestart();
+      return;
+    }
+    this.restartArmedUntil = performance.now() + CONFIRM_MS;
+    this.renderPause();
+    window.setTimeout(() => this.renderPause(), CONFIRM_MS + 50);
+  }
+
+  private onKey(e: KeyboardEvent): void {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    const onButton = e.target instanceof HTMLButtonElement;
+    const key = e.key.toLowerCase();
+    if (key === 'escape') {
+      if (!$('sheet').hidden) this.closeSheet();
+      else if (!$('briefing').hidden) this.closeBriefing();
+      else if (this.paused) this.setPaused(false);
+      else this.setPaused(true);
+      e.preventDefault();
+      return;
+    }
+    if (key === 'p') {
+      this.setPaused(!this.paused);
+      return;
+    }
+    // Weitere Kürzel nur, wenn kein Dialog offen ist
+    if (this.paused || !$('briefing').hidden || !$('end').hidden) return;
+    if (key === ' ' && !onButton) {
+      e.preventDefault();
+      if (this.game.phase === 'build') this.primaryAction();
+      else if (this.game.phase === 'wave') this.toggleSpeed();
+    } else if (key === 'f' && this.game.phase === 'wave') {
+      this.toggleSpeed();
+    } else if (key === 'b') {
+      this.showBriefing(false);
+    } else if (/^[1-9]$/.test(key) && this.selectedSlot !== null) {
+      const card = document.querySelectorAll<HTMLButtonElement>('#sheet .card')[Number(key) - 1];
+      if (card) this.activateCard(card.dataset.haunt!, false);
+    }
   }
 
   // ---------- Besucherliste ----------
@@ -84,6 +180,13 @@ export class GameUi {
     this.renderBriefing();
     $('briefing-close').textContent = this.i18n.t(intro ? 'mission.go' : 'build.close');
     $('briefing').hidden = false;
+    $('briefing-close').focus({ preventScroll: true });
+    this.cb.onPauseChange(true);
+  }
+
+  private closeBriefing(): void {
+    $('briefing').hidden = true;
+    this.cb.onPauseChange(this.paused);
   }
 
   private renderBriefing(): void {
@@ -99,7 +202,7 @@ export class GameUi {
         const cells = SCARE_TYPES.map((s) => {
           const r = v.reactions[s];
           const cls = r === 'lure' ? 'lure' : r === 2 ? 'fear' : r === 0.5 ? 'tough' : 'normal';
-          return `<td class="${cls}" title="${t(reactionLabel(r))}">${reactionMark(r)}</td>`;
+          return `<td class="${cls}" title="${t(reactionLabel(r))}">${reactionMark(r)}<span class="sr">${t(reactionLabel(r))}</span></td>`;
         }).join('');
         return `<tr><th scope="row"><img src="${import.meta.env.BASE_URL}assets/figuren/${v.sprite}.webp" alt="" loading="lazy"><span><strong>${t(`visitor.${id}` as MessageKey)}</strong><small>${t(`visitor.${id}.note` as MessageKey)}</small></span></th>${cells}</tr>`;
       })
@@ -117,7 +220,7 @@ export class GameUi {
       )
       .join('');
     $('briefing-body').innerHTML = `
-      <h2>${t('mission.title')}</h2>
+      <h2 id="briefing-title">${t('mission.title')}</h2>
       <p>${t('mission.intro')}</p>
       <table class="fears"><thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody></table>
       <p class="legend">${legend}</p>
@@ -127,7 +230,7 @@ export class GameUi {
   // ---------- Bauen ----------
 
   handleTapOnSlot(slot: number | null): void {
-    if (this.game.phase === 'won' || this.game.phase === 'lost') return;
+    if (this.game.phase === 'won' || this.game.phase === 'lost' || this.paused) return;
     if (slot === null) {
       this.closeSheet();
       return;
@@ -135,20 +238,34 @@ export class GameUi {
     this.openSlot(slot);
   }
 
+  private fmt(n: number): string {
+    return new Intl.NumberFormat(this.i18n.locale).format(n);
+  }
+
+  private hauntDetail(h: HauntDef): string {
+    const t = this.i18n.t.bind(this.i18n);
+    return `${t('build.detail', {
+      damage: this.fmt(h.damage),
+      seconds: this.fmt(h.cooldown),
+      range: this.fmt(h.range),
+    })} · ${t(h.area ? 'build.area' : 'build.single')}`;
+  }
+
   private openSlot(slot: number): void {
     const t = this.i18n.t.bind(this.i18n);
     this.selectedSlot = slot;
+    this.armedHaunt = null;
     const existing = this.game.haunts[slot];
     const body = $('sheet-body');
+    $('sheet-detail').textContent = '';
     if (existing) {
       const d = existing.def;
       $('sheet-title').textContent = t(`haunt.${d.id}` as MessageKey);
       body.innerHTML = `
         <div class="haunt-info">
           <span class="type" style="--c:${SCARE_COLORS[d.type]}">${iconSvg(d.type, SCARE_COLORS[d.type], 22)} ${t(`scare.${d.type}` as MessageKey)}</span>
-          <span>${t('build.damage', { damage: d.damage })} · ${t('build.cooldown', { seconds: d.cooldown })}</span>
-          <span>${t('build.range', { range: d.range })} · ${t(d.area ? 'build.area' : 'build.single')}</span>
-          <button type="button" id="btn-sell" class="danger">${t('build.sell', { value: this.game.sellValue(slot) })}</button>
+          <span>${this.hauntDetail(d)}</span>
+          <button type="button" id="btn-sell" class="btn btn-danger">${t('build.sell', { value: this.game.sellValue(slot) })}</button>
         </div>`;
       $('btn-sell').addEventListener('click', () => {
         this.game.sell(slot);
@@ -158,22 +275,22 @@ export class GameUi {
     } else {
       $('sheet-title').textContent = t('build.title');
       body.innerHTML = `<div class="cards">${HAUNTS.map(
-        (h) => `
-        <button type="button" class="card" data-haunt="${h.id}" style="--c:${SCARE_COLORS[h.type]}">
+        (h, i) => `
+        <button type="button" class="card" data-haunt="${h.id}" aria-pressed="false" style="--c:${SCARE_COLORS[h.type]}">
+          <kbd class="key">${i + 1}</kbd>
           <span class="card-icon">${iconSvg(h.type, SCARE_COLORS[h.type], 26)}</span>
           <span class="card-name">${t(`haunt.${h.id}` as MessageKey)}</span>
           <span class="card-meta">${t(`scare.${h.type}` as MessageKey)} · ${t(h.area ? 'build.area' : 'build.single')}</span>
-          <span class="card-cost">${iconSvg('shiver', '#e8e2d6', 14)} ${h.cost}</span>
+          <span class="card-cost">${iconSvg('shiver', '#e8e2d6', 14)} ${h.cost} <span class="card-missing"></span></span>
         </button>`,
       ).join('')}</div>`;
       body.querySelectorAll<HTMLButtonElement>('.card').forEach((btn) => {
         const id = btn.dataset.haunt!;
-        btn.addEventListener('click', () => {
-          if (this.game.build(slot, id)) this.closeSheet();
+        btn.addEventListener('click', () => this.activateCard(id, this.lastPointer !== 'mouse'));
+        btn.addEventListener('pointerenter', (e) => {
+          if (e.pointerType === 'mouse') this.previewHaunt(id);
         });
-        btn.addEventListener('pointerenter', () => {
-          this.cb.onSelectSlot(slot, HAUNTS.find((h) => h.id === id)!.range);
-        });
+        btn.addEventListener('focus', () => this.previewHaunt(id));
       });
       this.cb.onSelectSlot(slot, 0);
     }
@@ -181,15 +298,54 @@ export class GameUi {
     this.refreshAffordable();
   }
 
+  private previewHaunt(id: string): void {
+    if (this.selectedSlot === null) return;
+    const h = HAUNTS.find((x) => x.id === id)!;
+    this.cb.onSelectSlot(this.selectedSlot, h.range);
+    if (!this.armedHaunt) $('sheet-detail').textContent = this.hauntDetail(h);
+  }
+
+  /**
+   * Karte gewählt. Touch: erster Tipp zeigt Reichweite und Werte, zweiter Tipp stellt auf.
+   * Maus und Tastatur: sofort aufstellen (die Vorschau kam schon beim Darüberfahren).
+   */
+  private activateCard(id: string, twoStep: boolean): void {
+    const slot = this.selectedSlot;
+    if (slot === null) return;
+    const h = HAUNTS.find((x) => x.id === id)!;
+    const missing = h.cost - Math.floor(this.game.shivers);
+    if (missing > 0) {
+      $('sheet-detail').textContent = this.i18n.t('build.tooExpensive', { count: missing });
+      this.cb.onSelectSlot(slot, h.range);
+      return;
+    }
+    if (twoStep && this.armedHaunt !== id) {
+      this.armedHaunt = id;
+      document
+        .querySelectorAll<HTMLButtonElement>('#sheet .card')
+        .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.haunt === id)));
+      this.cb.onSelectSlot(slot, h.range);
+      $('sheet-detail').textContent = `${this.hauntDetail(h)} · ${this.i18n.t('build.confirm')}`;
+      return;
+    }
+    if (this.game.build(slot, id)) this.closeSheet();
+  }
+
   private refreshAffordable(): void {
     document.querySelectorAll<HTMLButtonElement>('#sheet .card').forEach((btn) => {
       const h = HAUNTS.find((x) => x.id === btn.dataset.haunt)!;
-      btn.disabled = this.game.shivers < h.cost;
+      const missing = h.cost - Math.floor(this.game.shivers);
+      // aria-disabled statt disabled: Antippen erklärt dann, warum es nicht geht
+      btn.setAttribute('aria-disabled', String(missing > 0));
+      const label = btn.querySelector('.card-missing');
+      if (label)
+        label.textContent = missing > 0 ? this.i18n.t('build.missing', { count: missing }) : '';
     });
   }
 
   private closeSheet(): void {
     this.selectedSlot = null;
+    this.armedHaunt = null;
     $('sheet').hidden = true;
     this.cb.onSelectSlot(null, 0);
   }
@@ -218,9 +374,7 @@ export class GameUi {
           if (e.chain >= 2) {
             const c = document.createElement('span');
             c.className = 'chain';
-            c.textContent = t('toast.chain', {
-              mult: String(chainMult(e.chain)).replace('.', ','),
-            });
+            c.textContent = t('toast.chain', { mult: this.fmt(chainMult(e.chain)) });
             el.appendChild(c);
           }
         }
@@ -264,7 +418,9 @@ export class GameUi {
     $('end-report-status').textContent = '';
     $<HTMLTextAreaElement>('end-report-text').hidden = true;
     this.closeSheet();
+    $('pause').hidden = true;
     $('end').hidden = false;
+    $('end-again').focus({ preventScroll: true });
   }
 
   private async shareReport(): Promise<void> {
@@ -281,7 +437,7 @@ export class GameUi {
     }
   }
 
-  // ---------- Werte oben ----------
+  // ---------- Werte oben und Knöpfe unten ----------
 
   update(): void {
     const g = this.game;
@@ -297,21 +453,24 @@ export class GameUi {
     if (key === this.lastRender) return;
     this.lastRender = key;
     const t = this.i18n.t.bind(this.i18n);
-    $('stat-house').innerHTML = `${iconSvg('heart', '#ff3b4a')} <b>${g.houseHealth}</b>`;
-    $('stat-house').title = t('hud.house');
-    $('stat-shivers').innerHTML = `${iconSvg('shiver', '#e8e2d6')} <b>${Math.floor(g.shivers)}</b>`;
-    $('stat-shivers').title = t('hud.shivers');
-    $('stat-energy').title = t('hud.energy');
+    $('stat-house').innerHTML =
+      `${iconSvg('heart', '#ff3b4a')} <b>${g.houseHealth}</b><span class="sr">${t('hud.house')}</span>`;
+    $('stat-shivers').innerHTML =
+      `${iconSvg('shiver', '#e8e2d6')} <b>${Math.floor(g.shivers)}</b><span class="sr">${t('hud.shivers')}</span>`;
     $('energy-fill').style.width = `${g.energy}%`;
     $('stat-wave').textContent = t('hud.wave', {
       wave: Math.min(g.wave + 1, g.waveCount),
       total: g.waveCount,
     });
-    const btn = $('btn-wave');
-    btn.hidden = g.phase === 'won' || g.phase === 'lost';
-    btn.textContent =
-      g.phase === 'build' ? t('hud.startWave') : t('hud.speed', { speed: this.speed });
-    btn.classList.toggle('primary', g.phase === 'build');
+    const over = g.phase === 'won' || g.phase === 'lost';
+    const wave = $('btn-wave');
+    wave.hidden = g.phase !== 'build';
+    wave.innerHTML = `${iconSvg('play', 'currentColor', 18)} ${t('hud.startWave')} <kbd class="key">␣</kbd>`;
+    const speed = $('btn-speed');
+    speed.hidden = g.phase !== 'wave';
+    speed.innerHTML = `${iconSvg(this.speed === 1 ? 'play' : 'fast', 'currentColor', 18)} ×${this.speed} <kbd class="key">F</kbd>`;
+    speed.setAttribute('aria-label', t('hud.speed', { speed: this.speed }));
+    $('btn-pause').hidden = over;
     $('hint').hidden = g.phase !== 'build';
     if (this.selectedSlot !== null) this.refreshAffordable();
   }

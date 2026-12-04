@@ -39,6 +39,10 @@ Bei jedem Pull Request prüft GitHub automatisch Lint, Tests und Build.
 
 In **Safari** die Spielseite öffnen, unten auf **Teilen** tippen und **Zum Home-Bildschirm** wählen. Danach startet Boo Bastion vom Home-Bildschirm im Vollbild ohne Browserleiste und lädt auch ohne Netz. Querformat lässt sich auf dem iPhone nicht erzwingen; im Hochformat erscheint ein Dreh-Hinweis.
 
+## Bedienung und UX
+
+Regeln für Bedienung, Design-Tokens und UI-Bausteine: [`docs/ux/leitfaden.md`](docs/ux/leitfaden.md). Tastenkürzel am PC: `Leertaste` Welle starten bzw. Tempo, `1`–`6` Spuk wählen, `B` Besucher, `Esc`/`P` Pause.
+
 ## Testen und Balancing
 
 - **Testkreis:** Am Ende jeder Runde gibt es einen Testbericht zum Teilen. Ablauf, Fragen und die Bedeutung der Code-Zeile stehen in [`docs/playtest/feedbackbogen.md`](docs/playtest/feedbackbogen.md).

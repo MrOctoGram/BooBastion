@@ -7,6 +7,7 @@ import { createRenderer, supportsWebGL, watchSize } from './engine/renderer';
 import { ManorView } from './render/manorView';
 import { GameUi } from './ui/gameUi';
 import { setupHud } from './ui/hud';
+import { Tooltips } from './ui/tooltip';
 import { registerServiceWorker } from './pwa';
 import { RoundStats } from './game/roundStats';
 import { deviceLabel, rememberRound, reportText } from './ui/report';
@@ -17,6 +18,7 @@ const STEP = 1 / 30;
 const i18n = createI18n();
 i18n.apply();
 setupHud(i18n, __APP_VERSION__);
+new Tooltips(i18n);
 registerServiceWorker();
 
 const params = new URLSearchParams(location.search);
@@ -50,6 +52,7 @@ function start(container: HTMLElement): void {
   let game = newGame();
   let view = new ManorView(game, import.meta.env.BASE_URL);
   let speed = 1;
+  let paused = false;
   const newStats = (g: Game) =>
     new RoundStats(g, { version: __APP_VERSION__, device: deviceLabel() }, performance.now());
   let stats = newStats(game);
@@ -78,6 +81,7 @@ function start(container: HTMLElement): void {
     },
     getReportText: () => lastReport,
     onSpeedChange: (s) => (speed = s),
+    onPauseChange: (p) => (paused = p),
     onSelectSlot: (slot, range) => view.setSelectedSlot(slot, range),
   });
 
@@ -110,7 +114,7 @@ function start(container: HTMLElement): void {
     const now = performance.now();
     const dt = Math.min((now - last) / 1000, 0.1);
     last = now;
-    acc += dt * speed;
+    if (!paused) acc += dt * speed;
     const phaseBefore = game.phase;
     while (acc >= STEP) {
       game.step(STEP);
@@ -118,7 +122,7 @@ function start(container: HTMLElement): void {
     }
     const events = game.drainEvents();
     if (stressCount === 0 && !stats.isFinished) {
-      stats.record(events, now, speed, phaseBefore);
+      stats.record(events, now, speed, phaseBefore, paused);
       if (stats.isFinished) {
         const report = stats.report(now);
         lastReport = reportText(report, i18n, rememberRound(report));
@@ -129,7 +133,7 @@ function start(container: HTMLElement): void {
       const v = game.visitors.find((x) => x.id === id);
       return v ? view.project(v.x, v.def.height + 0.5, v.z, iso.camera, size.w, size.h) : null;
     });
-    view.update(dt);
+    view.update(paused ? 0 : dt * speed);
     ui.update();
     renderer.render(view.scene, iso.camera);
 
