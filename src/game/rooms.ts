@@ -1,5 +1,8 @@
 import roomData from './data/rooms.json';
+import { distToAnyRoute, doorInfos, doorOffsets, doorSwingArea, DOOR_WIDTH } from './navigation';
 import type { MapDef, RoomDef, Vec2 } from './types';
+
+export { roomAt } from './navigation';
 
 /**
  * Individuelle Räume: Jeder Raum hat einen festen Typ (Küche, Bibliothek …) mit eigener
@@ -7,7 +10,8 @@ import type { MapDef, RoomDef, Vec2 } from './types';
  * stehen, welche Tapete klebt und wie verfallen der Raum ist.
  *
  * Reine Logik ohne Grafik: liefert nur, *was* wo steht. Gezeichnet wird in src/render/.
- * Möbel haben keine Spielwirkung und stehen nie auf dem Laufweg oder einem Bauplatz.
+ * Möbel haben keine Spielwirkung und stehen nie auf einem möglichen Weg (egal welche Türen
+ * offen sind), vor einer Tür oder auf einem Bauplatz.
  */
 
 export type FloorPattern = 'planks' | 'parquet' | 'checker' | 'tiles';
@@ -55,11 +59,6 @@ const furnitureById = (id: string): FurnitureDef => {
   if (!f) throw new Error(`Unbekanntes Möbel: ${id}`);
   return f;
 };
-
-/** Raum, in dem ein Punkt liegt. */
-export function roomAt(map: MapDef, x: number, z: number): RoomDef | undefined {
-  return map.rooms.find((r) => x >= r.x && x <= r.x + r.w && z >= r.z && z <= r.z + r.d);
-}
 
 /** Kleiner, reproduzierbarer Zufall (mulberry32): gleiche Nacht-Nummer, gleiches Haus. */
 export function rng(seed: number): () => number {
@@ -120,26 +119,18 @@ export interface RoomLook {
 }
 
 const WALL_HEIGHT = { outer: 2.6, inner: 1.1, cut: 0.35 } as const;
-const DOOR_WIDTH = 1.2;
 /** Abstand der Möbel zur Laufweg-Mitte: Teppich (0,45) plus seitlicher Versatz der Gruppen */
 export const PATH_CLEARANCE = 0.8;
 /** Abstand der Möbel zur Mitte eines Bauplatzes */
 export const SLOT_CLEARANCE = 0.75;
 
-function distToSegment(p: Vec2, a: Vec2, b: Vec2): number {
-  const dx = b.x - a.x;
-  const dz = b.z - a.z;
-  const len2 = dx * dx + dz * dz;
-  const t = len2 > 0 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / len2)) : 0;
-  return Math.hypot(p.x - (a.x + dx * t), p.z - (a.z + dz * t));
+/** Abstand zum nächsten möglichen Laufweg (alle Türen bedacht). */
+export function distToPath(map: MapDef, p: Vec2): number {
+  return distToAnyRoute(map, p);
 }
 
-export function distToPath(map: MapDef, p: Vec2): number {
-  let best = Infinity;
-  for (let i = 1; i < map.path.length; i++)
-    best = Math.min(best, distToSegment(p, map.path[i - 1]!, map.path[i]!));
-  return best;
-}
+/** Vor einer Tür bleibt so viel Platz frei, dass der Türflügel aufschwingen kann */
+const DOOR_CLEARANCE = 1.0;
 
 interface Rect {
   x0: number;
@@ -167,6 +158,14 @@ export function isClear(map: MapDef, r: Rect): boolean {
     const cx = Math.max(r.x0, Math.min(s.x, r.x1));
     const cz = Math.max(r.z0, Math.min(s.z, r.z1));
     if (Math.hypot(s.x - cx, s.z - cz) < SLOT_CLEARANCE) return false;
+  }
+  for (const d of map.doors) {
+    const cx = Math.max(r.x0, Math.min(d.x, r.x1));
+    const cz = Math.max(r.z0, Math.min(d.z, r.z1));
+    if (Math.hypot(d.x - cx, d.z - cz) < DOOR_CLEARANCE) return false;
+  }
+  for (const d of doorInfos(map)) {
+    if (!d.def.fixed && overlaps(doorSwingArea(d), r, 0.05)) return false;
   }
   return true;
 }
@@ -199,7 +198,9 @@ export function wallRuns(map: MapDef, room: RoomDef): WallRun[] {
       if (hi - lo < 0.05) continue;
       const start = horizontal ? x0 : z0;
       const dir = (horizontal ? x1 : z1) >= start ? 1 : -1;
-      const doors = (wall.doors ?? []).map((d) => start + dir * d).sort((p, q) => p - q);
+      const doors = doorOffsets(map, wall.from, wall.to)
+        .map((d) => start + dir * d)
+        .sort((p, q) => p - q);
       let cur = lo;
       for (const d of doors) {
         const g0 = d - DOOR_WIDTH / 2;
@@ -259,6 +260,19 @@ export function furnish(map: MapDef, seed: number): RoomLook[] {
     const decay = Math.min(1, r() ** 1.6 * 1.1);
     const furniture: Placement[] = [];
     const taken: Rect[] = [];
+    // Feste Einrichtung zuerst (Treppe …), dann zufällige Möbel drumherum
+    for (const fx of map.fixtures ?? []) {
+      if (fx.room !== room.id) continue;
+      const p: Placement = {
+        item: fx.item,
+        x: fx.x,
+        z: fx.z,
+        yaw: fx.yaw,
+        seed: Math.floor(r() * 1e9),
+      };
+      furniture.push(p);
+      taken.push(footprint(p));
+    }
     for (const entry of kind.furniture) {
       const f = furnitureById(entry.item);
       const count = entry.min + Math.floor(r() * (entry.max - entry.min + 1));

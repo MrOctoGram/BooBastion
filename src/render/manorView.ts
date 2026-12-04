@@ -32,6 +32,8 @@ import { SCARE_TYPES, type MapDef, type ScareType, type VisitorDef } from '../ga
 import { drawIcon, SCARE_COLORS } from '../ui/icons';
 import { drawMirror, MIRROR } from '../ui/mirror';
 import { furnish } from '../game/rooms';
+import { doorInfos, doorOffsets, DOOR_WIDTH, type DoorInfo } from '../game/navigation';
+import type { Vec2 } from '../game/types';
 import { fearOf, fearStage, pulseOf, type FearStage } from '../game/fear';
 import { buildRooms, type RoomVisuals } from './roomView';
 import type { VisitorReaction } from '../game/reactions';
@@ -43,7 +45,8 @@ import type { VisitorReaction } from '../game/reactions';
 
 const WALL_HEIGHT = { outer: 2.6, inner: 1.1, cut: 0.35 } as const;
 const WALL_THICKNESS = 0.18;
-const DOOR_WIDTH = 1.2;
+/** Türflügel: so weit schwingt er beim Öffnen auf (fast flach an die Wand) */
+const DOOR_SWING = Math.PI * 0.94;
 /** Bildschirm-rechts bei 45°-Kamera: (+x, −z) */
 const SCREEN_RIGHT = new Vector3(1, 0, -1).normalize();
 
@@ -98,6 +101,25 @@ function easeOutBack(t: number): number {
   return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2;
 }
 
+interface DoorView {
+  info: DoorInfo;
+  /** Drehpunkt am Scharnier */
+  hinge: Group;
+  closedAngle: number;
+  openAngle: number;
+  /** Schwelle: leuchtet in der Bauphase, blitzt rot bei „geht nicht“ */
+  sill: Mesh;
+  sillMat: MeshBasicMaterial;
+  /** Symbol über der Tür in der Bauphase: Tür (offen) oder Schloss (zu) */
+  icon: Sprite;
+  shownOpen: boolean | null;
+  shownDenied: boolean;
+  /** Rütteln bei verweigertem Schließen 1 → 0 */
+  rattle: number;
+  /** Rotes Aufleuchten 1 → 0 */
+  deny: number;
+}
+
 interface Pulse {
   mesh: Mesh;
   age: number;
@@ -138,13 +160,23 @@ export class ManorView {
   /** Hinweis-Ring der Einführung auf einem Bauplatz */
   private readonly coachRing: Mesh;
   private rooms: RoomVisuals | null = null;
+  private readonly doorViews: DoorView[] = [];
+  private readonly doorPick: Mesh[] = [];
+  private readonly doorIcons = new Map<string, Texture>();
+  /** Teppich auf dem aktuellen Weg: wird neu gelegt, wenn eine Tür auf- oder zugeht */
+  private readonly runner = new Group();
+  private readonly runnerMat: MeshToonMaterial;
+  private runnerGlow = 0;
 
   constructor(
     private readonly game: Game,
     private readonly assetBase: string,
   ) {
     this.scene.background = new Color(0x0b090e);
+    this.runnerMat = this.mat(0x5a1820);
+    this.scene.add(this.runner);
     this.buildHouse(game.map);
+    this.buildDoors(game.map);
     this.buildSlots(game.map);
     this.heartLight = this.buildHeart(game.map);
     this.buildLights(game.map);
@@ -183,7 +215,16 @@ export class ManorView {
   }
 
   /** Weltposition eines Bauplatzes bzw. Besuchers für Hinweise auf dem Bildschirm. */
-  anchorOf(target: { kind: 'slot'; slot: number } | { kind: 'visitor'; id: number }) {
+  anchorOf(
+    target:
+      | { kind: 'slot'; slot: number }
+      | { kind: 'visitor'; id: number }
+      | { kind: 'door'; door: number },
+  ) {
+    if (target.kind === 'door') {
+      const d = this.game.map.doors[target.door]!;
+      return { x: d.x, y: WALL_HEIGHT.inner + 0.2, z: d.z };
+    }
     if (target.kind === 'slot') {
       const s = this.game.map.slots[target.slot]!;
       return { x: s.x, y: 0.3, z: s.z };
@@ -206,20 +247,7 @@ export class ManorView {
     ground.receiveShadow = true;
     this.scene.add(ground);
 
-    // Laufweg als dezenter Teppich, damit man sieht, wo die Besucher gehen
-    const runner = this.mat(0x5a1820);
-    const pts = map.path;
-    for (let i = 1; i < pts.length; i++) {
-      const a = pts[i - 1]!;
-      const b = pts[i]!;
-      const len = Math.hypot(b.x - a.x, b.z - a.z);
-      const strip = new Mesh(new PlaneGeometry(0.9, len + 0.9), runner);
-      strip.rotation.x = -Math.PI / 2;
-      strip.rotation.z = Math.atan2(b.x - a.x, b.z - a.z);
-      strip.position.set((a.x + b.x) / 2, 0.01, (a.z + b.z) / 2);
-      strip.receiveShadow = true;
-      this.scene.add(strip);
-    }
+    this.layRunner(this.game.path.points);
 
     const wallMats = {
       outer: this.mat(0x4d4652),
@@ -235,7 +263,7 @@ export class ManorView {
       const uz = (z1 - z0) / len;
       const h = WALL_HEIGHT[wall.kind];
       // Wand in Stücke zwischen den Türen teilen
-      const cuts = [...(wall.doors ?? [])].sort((a, b) => a - b);
+      const cuts = doorOffsets(map, wall.from, wall.to);
       let start = 0;
       const pieces: [number, number][] = [];
       for (const d of cuts) {
@@ -277,8 +305,128 @@ export class ManorView {
     );
   }
 
+  /** Laufweg als Teppich, damit man sieht, wo die Besucher gehen. */
+  private layRunner(pts: readonly Vec2[]): void {
+    for (const child of this.runner.children) (child as Mesh).geometry.dispose();
+    this.runner.clear();
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1]!;
+      const b = pts[i]!;
+      const len = Math.hypot(b.x - a.x, b.z - a.z);
+      const strip = new Mesh(new PlaneGeometry(0.9, len + 0.9), this.runnerMat);
+      strip.rotation.x = -Math.PI / 2;
+      strip.rotation.z = Math.atan2(b.x - a.x, b.z - a.z);
+      // leicht gestaffelte Höhe, damit sich überlappende Stücke nicht flackern
+      strip.position.set((a.x + b.x) / 2, 0.01 + (i % 2) * 0.002, (a.z + b.z) / 2);
+      strip.receiveShadow = true;
+      this.runner.add(strip);
+    }
+  }
+
+  /** Türflügel, Schwelle und Tipp-Fläche für jede umstellbare Tür. */
+  private buildDoors(map: MapDef): void {
+    const wood = this.mat(0x4a3022);
+    const panel = this.mat(0x3a2418);
+    const brass = this.mat(0xc9a35a);
+    const pickMat = new MeshBasicMaterial({ visible: false });
+    // Tipp-Fläche größer als die Tür: gut mit dem Finger zu treffen
+    const pickGeo = new BoxGeometry(1.5, 2.0, 1.5);
+    const leafW = DOOR_WIDTH - 0.06;
+    const leafH = WALL_HEIGHT.inner - 0.05;
+    for (const info of doorInfos(map)) {
+      if (info.def.fixed) continue;
+      const hinge = new Group();
+      const leaf = new Mesh(
+        new BoxGeometry(leafW, leafH, 0.07).translate(leafW / 2, leafH / 2, 0),
+        wood,
+      );
+      leaf.castShadow = true;
+      // zwei Kassetten und ein Messingknauf, damit es nach Tür aussieht
+      for (const y of [0.3, 0.75]) {
+        const p = new Mesh(new BoxGeometry(leafW * 0.7, 0.3, 0.09), panel);
+        p.position.set(leafW / 2, y, 0);
+        leaf.add(p);
+      }
+      const knob = new Mesh(
+        new CylinderGeometry(0.045, 0.045, 0.16, 8).rotateX(Math.PI / 2),
+        brass,
+      );
+      knob.position.set(leafW - 0.14, 0.55, 0);
+      leaf.add(knob);
+      hinge.add(leaf);
+      // Scharnier an der Westseite bzw. Nordseite der Öffnung, Flügel bündig zur Kameraseite
+      const off = WALL_THICKNESS / 2 + 0.04;
+      if (info.alongX) hinge.position.set(info.x - DOOR_WIDTH / 2 + 0.03, 0, info.z + off);
+      else hinge.position.set(info.x + off, 0, info.z - DOOR_WIDTH / 2 + 0.03);
+      const closedAngle = info.alongX ? 0 : -Math.PI / 2;
+      const openAngle = info.alongX ? -DOOR_SWING : -Math.PI / 2 + DOOR_SWING;
+      const isOpen = this.game.doorsOpen[info.index]!;
+      hinge.rotation.y = isOpen ? openAngle : closedAngle;
+      this.scene.add(hinge);
+
+      const sillMat = new MeshBasicMaterial({
+        color: 0xf0c93c,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+      });
+      const sill = new Mesh(
+        new PlaneGeometry(info.alongX ? DOOR_WIDTH : 1.0, info.alongX ? 1.0 : DOOR_WIDTH),
+        sillMat,
+      );
+      sill.rotation.x = -Math.PI / 2;
+      sill.position.set(info.x, 0.03, info.z);
+      this.scene.add(sill);
+
+      const icon = new Sprite(new SpriteMaterial({ depthTest: false, transparent: true }));
+      icon.scale.set(0.5, 0.5, 1);
+      icon.position.set(info.x, WALL_HEIGHT.inner + 0.45, info.z);
+      icon.renderOrder = 11;
+      this.scene.add(icon);
+
+      const pick = new Mesh(pickGeo, pickMat);
+      pick.position.set(info.x, 1.0, info.z);
+      pick.userData.door = info.index;
+      this.scene.add(pick);
+      this.doorPick.push(pick);
+      this.doorViews.push({
+        info,
+        hinge,
+        closedAngle,
+        openAngle,
+        sill,
+        sillMat,
+        icon,
+        shownOpen: null,
+        shownDenied: false,
+        rattle: 0,
+        deny: 0,
+      });
+    }
+  }
+
+  /** Rundes Symbol über einer Tür: offen = Tür, zu = Schloss, rot = geht gerade nicht. */
+  private doorIcon(open: boolean, denied = false): Texture {
+    const key = denied ? 'denied' : open ? 'open' : 'closed';
+    const cached = this.doorIcons.get(key);
+    if (cached) return cached;
+    const tex = canvasTexture(64, 64, (c) => {
+      c.fillStyle = 'rgba(12,10,14,0.85)';
+      c.beginPath();
+      c.arc(32, 32, 29, 0, Math.PI * 2);
+      c.fill();
+      const color = denied ? '#ff6a5a' : open ? '#f0c93c' : '#e8e2d6';
+      c.strokeStyle = color;
+      c.lineWidth = denied ? 5 : 3;
+      c.stroke();
+      drawIcon(c, denied || !open ? 'lock' : 'door', 14, 14, 36, color);
+    });
+    this.doorIcons.set(key, tex);
+    return tex;
+  }
+
   private buildHeart(map: MapDef): PointLight {
-    const end = map.path[map.path.length - 1]!;
+    const end = map.goal;
     // Der Spiegel der Gräfin an der Rückwand der Galerie: das Ziel der Besucher
     // Ovaler Messingrahmen: flacher Zylinder, quer gelegt und in die Höhe gezogen
     const frameGeo = new CylinderGeometry(0.52, 0.52, 0.1, 40);
@@ -659,6 +807,15 @@ export class ManorView {
         this.pulse(slot.x, slot.z, null, 1.2);
       } else if (e.kind === 'heart') {
         this.heartFlash = 1;
+      } else if (e.kind === 'door') {
+        this.layRunner(this.game.path.points);
+        this.runnerGlow = 1;
+      } else if (e.kind === 'doorDenied') {
+        const view = this.doorViews.find((d) => d.info.index === e.door);
+        if (view) {
+          view.rattle = 1;
+          view.deny = 1;
+        }
       }
     }
   }
@@ -800,6 +957,8 @@ export class ManorView {
       }
     }
 
+    this.updateDoors(dt, glow);
+
     if (this.coachRing.visible) {
       const p = (this.time * 1.6) % 1;
       this.coachRing.scale.setScalar(1 + p * 0.6);
@@ -814,6 +973,42 @@ export class ManorView {
     this.heartLight.intensity =
       1.5 + strength * 3 + Math.sin(this.time * 1.4) * 0.8 + flicker + this.heartFlash * 14;
     for (const o of this.floating) o.position.y = 0.25 + Math.sin(this.time * 1.3) * 0.1;
+  }
+
+  private updateDoors(dt: number, glow: number): void {
+    const build = this.game.phase === 'build';
+    for (const d of this.doorViews) {
+      const open = this.game.doorsOpen[d.info.index]!;
+      // Flügel schwingt weich in die neue Lage
+      const target = open ? d.openAngle : d.closedAngle;
+      const k = 1 - Math.exp(-dt * 9);
+      d.hinge.rotation.y += (target - d.hinge.rotation.y) * k;
+      // Rütteln am Schloss, wenn das Schließen verweigert wird
+      if (d.rattle > 0) {
+        d.rattle = Math.max(0, d.rattle - dt * 2.2);
+        d.hinge.rotation.y += Math.sin(d.rattle * 40) * d.rattle * 0.12;
+      }
+      d.deny = Math.max(0, d.deny - dt * 1.8);
+      d.sillMat.color.set(d.deny > 0 ? 0xff7a40 : 0xf0c93c);
+      d.sillMat.opacity = Math.max(build ? glow * 0.55 : 0, d.deny * 0.8);
+      d.icon.visible = build || d.deny > 0;
+      const denied = d.deny > 0.05;
+      if (d.shownOpen !== open || d.shownDenied !== denied) {
+        d.shownOpen = open;
+        d.shownDenied = denied;
+        d.icon.material.map = this.doorIcon(open, denied);
+        d.icon.material.needsUpdate = true;
+      }
+      const s = 0.5 * (1 + Math.sin(d.deny * Math.PI) * 0.6);
+      d.icon.scale.set(s, s, 1);
+    }
+    // Neuer Teppich leuchtet kurz auf, damit man sieht, wo es jetzt langgeht
+    this.runnerGlow = Math.max(0, this.runnerGlow - dt * 1.2);
+    this.runnerMat.emissive.setRGB(
+      0.5 * this.runnerGlow,
+      0.28 * this.runnerGlow,
+      0.1 * this.runnerGlow,
+    );
   }
 
   private updateVisitorView(view: VisitorView, v: Visitor, dt: number): void {
@@ -932,6 +1127,26 @@ export class ManorView {
       .map((view) => view.figure);
     const hit = this.raycaster.intersectObjects(figures, false)[0];
     return hit ? (hit.object.userData.visitor as number) : null;
+  }
+
+  /**
+   * Was liegt unter dem Bildschirmpunkt: ein Bauplatz oder eine Tür?
+   * Treffen beide, gewinnt, wessen Mitte näher am Fingerpunkt auf dem Boden liegt.
+   */
+  pick(ndcX: number, ndcY: number, camera: Camera): { slot: number } | { door: number } | null {
+    this.raycaster.setFromCamera(new Vector2(ndcX, ndcY), camera);
+    const slotHit = this.raycaster.intersectObjects(this.slotPick, false)[0];
+    const doorHit = this.raycaster.intersectObjects(this.doorPick, false)[0];
+    if (!doorHit) return slotHit ? { slot: slotHit.object.userData.slot as number } : null;
+    const door = doorHit.object.userData.door as number;
+    if (!slotHit) return { door };
+    const slot = slotHit.object.userData.slot as number;
+    const p = slotHit.point;
+    const s = this.game.map.slots[slot]!;
+    const d = this.game.map.doors[door]!;
+    return Math.hypot(p.x - s.x, p.z - s.z) <= Math.hypot(p.x - d.x, p.z - d.z)
+      ? { slot }
+      : { door };
   }
 
   /** Welche Bauplatz-Nummer liegt unter dem Bildschirmpunkt? */

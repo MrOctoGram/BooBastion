@@ -92,7 +92,8 @@ Eine Mission dauert etwa 8 bis 15 Minuten: Vorbereitung und 8 bis 15 Wellen in e
 
 ### Hausregeln
 
-- **Laufwege und Riegel:** Zwei bis vier Riegel pro Mission zwingen Besucher auf längere Wege durch deine besten Räume. Eine Vorschau zeigt den neuen Weg. Der Weg zum Herz darf nie ganz versperrt sein.
+- **Türen bestimmen den Weg:** Jede Innentür lässt sich vor dem Klopfen und zwischen den Stunden per Tippen öffnen oder schließen. Die Besucher nehmen immer den kürzesten Weg durch offene Türen zum Spiegel; der Teppich zeigt ihn sofort an, eine Meldung nennt die neue Länge. Ein Weg zum Spiegel muss immer offen bleiben: Sonst rüttelt die Tür, leuchtet rot und eine Meldung erklärt warum. Nachts bleiben die Türen, wie sie sind. So lenkt man Besucher durch die eigenen Spukräume (Logik: `src/game/navigation.ts`).
+- **Grundriss wie ein echtes Haus:** Herrenhaus mit Eingangshalle (Haustür, Treppe ins Obergeschoss), Flur, Salon, Bibliothek, Speisesaal neben der Küche und Ahnengalerie mit dem Spiegel. Mehrere Wege führen zum Ziel. Obergeschoss und Keller kommen später als eigene Ebenen.
 - **Etagen:** Treppen, Falltüren und Rutschen können Besucher zurückwerfen.
 - **Panik in Gruppen:** Wer flieht, kann Mitglieder seiner Gruppe mitreißen.
 - **Ruhige Bedienung:** Bauen geht auch in der Pause. Spukstücke zielen bevorzugt auf Besucher, die vor ihrer Art Angst haben. Die Zielwahl lässt sich pro Spukstück umstellen.
@@ -158,7 +159,7 @@ Jeder Besuchertyp reagiert auf jede Schreckensart auf eine von vier Arten:
 
 Jeder Raum hat einen festen **Raumtyp** mit eigener Einrichtung, Tapete, Bodenart und Lichtfarbe. Daten: `src/game/data/rooms.json`, Logik `src/game/rooms.ts`, Grafik `src/render/roomView.ts`.
 
-**Jede Nacht sieht anders aus.** Pro Nacht wird zufällig gewählt, welche Möbel wo stehen, welche Tapete klebt und wie verfallen ein Raum ist. Verfall zeigt sich als Wasserflecken, abgelöste Tapete, schiefe Bilder, Spinnweben, verwelkte Pflanzen, zerbrochenes Geschirr und flackerndes Licht. Möbel haben keine Spielwirkung und stehen nie auf dem Laufweg oder einem Bauplatz. Mit `?haus=123` erscheint immer dieselbe Einrichtung (für Vergleiche und Fehlerberichte).
+**Jede Nacht sieht anders aus.** Pro Nacht wird zufällig gewählt, welche Möbel wo stehen, welche Tapete klebt und wie verfallen ein Raum ist. Verfall zeigt sich als Wasserflecken, abgelöste Tapete, schiefe Bilder, Spinnweben, verwelkte Pflanzen, zerbrochenes Geschirr und flackerndes Licht. Möbel haben keine Spielwirkung und stehen nie auf einem möglichen Laufweg (egal welche Türen offen sind), vor einer Tür oder auf einem Bauplatz. Mit `?haus=123` erscheint immer dieselbe Einrichtung (für Vergleiche und Fehlerberichte).
 
 | Raumtyp | Boden | Licht | Typische Möbel | Passender Spuk |
 |---|---|---|---|---|
@@ -410,6 +411,7 @@ Getestet wird laufend mit Toms Bekanntenkreis über die Web-Vorschau. Nach jeder
 | 04.12.2026 | **Spuk passt zum Raum:** ×1,25 im passenden, ×0,65 im fremden Raum (überall baubar). Neues Spukwesen Fliegendes Geschirr für die Küche |
 | 04.12.2026 | **Kein Mutbalken mehr:** sichtbare Angst über Körpersprache, Blase und Herzschlag; genaue Werte per Halten oder Zeigen |
 | 04.12.2026 | **Die Gräfin ist die Hauptfigur:** Man spielt Gräfin Wispelstein, die ihr Haus verteidigt; ihr Spiegel ist ihr Anker. Neues App-Icon: die Gräfin im gesprungenen Spiegel (Tom wählte es statt Villa oder Gräfin vor der Villa) |
+| 04.12.2026 | **Türen gestalten den Weg:** Spielerin öffnet und schließt jede Innentür (nur zwischen den Stunden), ein Weg zum Spiegel bleibt immer offen. **Neuer Grundriss** mit 7 Räumen wie ein echtes Herrenhaus (Halle mit Treppe, Flur, Speisesaal neben Küche) |
 
 ---
 

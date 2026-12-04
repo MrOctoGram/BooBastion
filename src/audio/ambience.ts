@@ -40,6 +40,8 @@ export const ROOM_LAYERS: Record<string, RoomLayer[]> = {
   salon: [{ sound: 'amb.crackle', min: 0.7, spread: 1.4, gain: 0.5 }],
   kitchen: [{ sound: 'amb.drip', min: 1.8, spread: 2.8, gain: 0.45 }],
   library: [{ sound: 'amb.pages', min: 14, spread: 16, gain: 0.5 }],
+  corridor: [{ sound: 'amb.steps', min: 30, spread: 30, gain: 0.35 }],
+  dining: [{ sound: 'amb.crackle', min: 1.2, spread: 2, gain: 0.3 }],
   gallery: [
     { sound: 'amb.steps', min: 22, spread: 25, gain: 0.45 },
     { sound: 'amb.musicbox', min: 40, spread: 40, gain: 0.4, from: 0.35 },

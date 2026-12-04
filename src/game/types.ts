@@ -65,16 +65,43 @@ export interface WallDef {
   to: [number, number];
   /** 'outer' = hohe Außenwand hinten, 'inner' = halbhohe Innenwand, 'cut' = aufgeschnittene Vorderwand */
   kind: 'outer' | 'inner' | 'cut';
-  /** Türöffnungen: Mittelpunkt als Abstand vom Startpunkt, Breite 1 */
-  doors?: number[];
+}
+
+/**
+ * Eine Tür in einer Wand. Die Lücke in der Wand ergibt sich aus der Lage der Tür.
+ * Die Gräfin kann jede Tür öffnen und schließen (außer `fixed`), solange ein Weg offen bleibt.
+ */
+export interface DoorDef {
+  id: string;
+  /** Mitte der Tür, liegt genau auf einer Wand */
+  x: number;
+  z: number;
+  /** Zu Beginn der Nacht geschlossen */
+  closed?: boolean;
+  /** Haustür: immer offen, nicht umstellbar */
+  fixed?: boolean;
+}
+
+export interface FixtureDef {
+  room: string;
+  /** Möbel-Id aus src/game/data/rooms.json */
+  item: string;
+  x: number;
+  z: number;
+  yaw: number;
 }
 
 export interface MapDef {
   id: string;
   rooms: RoomDef[];
   walls: WallDef[];
-  /** Laufweg vom Eingang zum Herz */
-  path: Vec2[];
+  doors: DoorDef[];
+  /** Hier stehen die Besucher vor der Haustür */
+  start: Vec2;
+  /** Der Spiegel der Gräfin: wer ihn erreicht, lässt ihn springen */
+  goal: Vec2;
+  /** Feste Einrichtung, die jede Nacht gleich steht (z. B. die Treppe in der Halle) */
+  fixtures?: FixtureDef[];
   slots: Vec2[];
   focus: Vec2;
 }

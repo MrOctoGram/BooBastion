@@ -49,6 +49,10 @@ export function respond(e: GameEvent): FeelResponse | null {
       return { trauma: 0.1, vibrate: 12 };
     case 'sell':
       return { vibrate: 8 };
+    case 'door':
+      return e.open ? { vibrate: 8 } : { trauma: 0.05, vibrate: 14 };
+    case 'doorDenied':
+      return { vibrate: [12, 40, 12] };
     case 'waveStart':
       return { vibrate: 15 };
     case 'won':

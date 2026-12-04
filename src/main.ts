@@ -122,6 +122,9 @@ function start(container: HTMLElement): void {
       __boo: {
         game: () => game,
         setSpeed: (s: number) => (speed = s),
+        // Bildschirmposition eines Weltpunkts (z. B. einer Tür, für Bildschirmtests)
+        screenAt: (x: number, y: number, z: number) =>
+          view.project(x, y, z, activeView().camera, size.w, size.h),
         // Bildschirmposition eines Besuchers (für Bildschirmtests mit Zeigen/Halten)
         screenOf: (id: number) => {
           const v = game.visitors.find((x) => x.id === id);
@@ -134,7 +137,7 @@ function start(container: HTMLElement): void {
   }
   let lastReport = '';
 
-  const iso = new IsoCamera({ view: { width: 22, height: 12 }, minZoom: 0.8, maxZoom: 3 });
+  const iso = new IsoCamera({ view: { width: 24, height: 13 }, minZoom: 0.8, maxZoom: 3 });
   iso.lookAt(game.map.focus.x, 0, game.map.focus.z);
   // Vorbereitung First-Person-Modus: ?blick=besucher folgt dem ersten Besucher im Haus
   let followed: number | null = null;
@@ -166,6 +169,7 @@ function start(container: HTMLElement): void {
     },
     rooms: game.map.rooms.map((r) => ({ kind: r.kind, x: r.x + r.w / 2, z: r.z + r.d / 2 })),
     slot: (i) => game.map.slots[i] ?? null,
+    door: (i) => game.map.doors[i] ?? null,
     visitor: (id) => game.visitors.find((v) => v.id === id) ?? null,
     clock: (wave) => game.clock(wave),
     night: () => Math.min(1, (game.wave + (game.phase === 'wave' ? 0.5 : 0)) / game.waveCount),
@@ -204,7 +208,7 @@ function start(container: HTMLElement): void {
   attachCameraControls(
     renderer.domElement,
     iso,
-    { minX: 0, maxX: 16, minZ: 2, maxZ: 15 },
+    { minX: 0, maxX: 19, minZ: 1, maxZ: 16 },
     (cx, cy) => {
       const rect = renderer.domElement.getBoundingClientRect();
       const ndcX = ((cx - rect.left) / rect.width) * 2 - 1;
@@ -215,7 +219,10 @@ function start(container: HTMLElement): void {
         holdShown = false;
         return;
       }
-      if (cam.interactive) ui.handleTapOnSlot(view.pickSlot(ndcX, ndcY, cam.camera));
+      if (!cam.interactive) return;
+      const hit = view.pick(ndcX, ndcY, cam.camera);
+      if (hit && 'door' in hit) ui.handleTapOnDoor(hit.door);
+      else ui.handleTapOnSlot(hit ? hit.slot : null);
     },
   );
 
@@ -271,7 +278,7 @@ function start(container: HTMLElement): void {
   }
 
   const projectTarget = (t: CoachTarget) => {
-    if (t.kind !== 'slot' && t.kind !== 'visitor') return null;
+    if (t.kind !== 'slot' && t.kind !== 'visitor' && t.kind !== 'door') return null;
     const a = view.anchorOf(t);
     return a ? view.project(a.x, a.y, a.z, activeView().camera, size.w, size.h) : null;
   };

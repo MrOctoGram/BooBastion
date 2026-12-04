@@ -1,4 +1,5 @@
 import { hauntById, MAPS, occasionById, visitorById } from './content';
+import { canClose, findRoute } from './navigation';
 import { Path } from './path';
 import { roomAt } from './rooms';
 import {
@@ -46,6 +47,8 @@ export type VisitorState = 'walking' | 'fascinated' | 'fleeing' | 'gone';
 export interface Visitor {
   id: number;
   def: VisitorDef;
+  /** Eigener Weg: so wie die Türen standen, als der Besucher hereinkam */
+  path: Path;
   courage: number;
   dist: number;
   state: VisitorState;
@@ -106,6 +109,8 @@ export type GameEvent =
       slot: number;
       targets: number[];
     }
+  | { kind: 'door'; door: number; open: boolean; length: number; delta: number }
+  | { kind: 'doorDenied'; door: number; reason: DoorDenied }
   | { kind: 'build'; haunt: number; slot: number; hauntId: string; fits: boolean }
   | { kind: 'sell'; slot: number; hauntId: string; value: number }
   | { kind: 'flee'; visitor: number; reward: number; chain: number; panic?: boolean }
@@ -116,6 +121,13 @@ export type GameEvent =
   | { kind: 'waveEnd'; wave: number; bonus: number }
   | { kind: 'won' }
   | { kind: 'lost' };
+
+/**
+ * Warum eine Tür nicht umgestellt werden kann:
+ * `lastWay` = letzter offener Weg zum Spiegel, `night` = Besucher sind im Haus,
+ * `fixed` = die Haustür, `over` = Nacht vorbei.
+ */
+export type DoorDenied = 'lastWay' | 'night' | 'fixed' | 'over';
 
 interface PendingSpawn {
   at: number;
@@ -130,7 +142,10 @@ interface PendingSpawn {
 export class Game {
   readonly mission: MissionDef;
   readonly map: MapDef;
-  readonly path: Path;
+  /** Aktueller Weg vom Eingang zum Spiegel, folgt den offenen Türen */
+  path: Path;
+  /** Offen-Zustand jeder Tür, gleiche Reihenfolge wie `map.doors` */
+  readonly doorsOpen: boolean[];
   phase: Phase = 'build';
   /** Index der nächsten bzw. laufenden Welle (0-basiert) */
   wave = 0;
@@ -155,7 +170,10 @@ export class Game {
     const map = MAPS[mission.map];
     if (!map) throw new Error(`Unbekannte Karte: ${mission.map}`);
     this.map = map;
-    this.path = new Path(map.path);
+    this.doorsOpen = map.doors.map((d) => !d.closed || !!d.fixed);
+    const route = findRoute(map, this.doorsOpen);
+    if (!route) throw new Error(`Karte ${map.id}: kein Weg zum Spiegel`);
+    this.path = new Path(route);
     this.shivers = mission.startShivers;
     this.houseHealth = mission.houseHealth;
     this.haunts = map.slots.map(() => null);
@@ -219,6 +237,39 @@ export class Game {
     this.shivers += value;
     this.haunts[slot] = null;
     this.events.push({ kind: 'sell', slot, hauntId: h.def.id, value });
+  }
+
+  /** Warum diese Tür gerade nicht umgestellt werden kann, oder null, wenn es geht. */
+  doorBlocked(door: number): DoorDenied | null {
+    const def = this.map.doors[door];
+    if (!def || def.fixed) return 'fixed';
+    if (this.phase === 'won' || this.phase === 'lost') return 'over';
+    if (this.phase !== 'build') return 'night';
+    if (this.doorsOpen[door] && !canClose(this.map, this.doorsOpen, door)) return 'lastWay';
+    return null;
+  }
+
+  /**
+   * Tür öffnen oder schließen. Geht nur vor dem Klopfen bzw. zwischen den Stunden,
+   * und nie so, dass kein Weg mehr zum Spiegel führt. Liefert true, wenn umgestellt.
+   */
+  toggleDoor(door: number): boolean {
+    const denied = this.doorBlocked(door);
+    if (denied) {
+      this.events.push({ kind: 'doorDenied', door, reason: denied });
+      return false;
+    }
+    const before = this.path.length;
+    this.doorsOpen[door] = !this.doorsOpen[door];
+    this.path = new Path(findRoute(this.map, this.doorsOpen)!);
+    this.events.push({
+      kind: 'door',
+      door,
+      open: this.doorsOpen[door]!,
+      length: this.path.length,
+      delta: this.path.length - before,
+    });
+    return true;
   }
 
   startWave(): boolean {
@@ -289,7 +340,8 @@ export class Game {
 
   private spawn(def: VisitorDef, p: PendingSpawn): void {
     const id = this.nextId++;
-    const start = this.path.at(0);
+    const path = this.path;
+    const start = path.at(0);
     if (p.leader) {
       const party = this.parties.get(p.party);
       if (party) this.events.push({ kind: 'knock', party: party.id, occasion: party.occasion.id });
@@ -299,6 +351,7 @@ export class Game {
     this.visitors.push({
       id,
       def,
+      path,
       courage: def.courage,
       dist: 0,
       state: 'walking',
@@ -346,7 +399,7 @@ export class Game {
             : 1;
         const base = Math.min(v.def.speed, groupSpeed.get(v.party) ?? v.def.speed);
         v.dist += base * slow * lost * dt;
-        if (v.dist >= this.path.length) {
+        if (v.dist >= v.path.length) {
           v.state = 'gone';
           this.houseHealth = Math.max(0, this.houseHealth - v.def.heartCost);
           this.events.push({
@@ -357,7 +410,7 @@ export class Game {
           });
         }
       }
-      const p = this.path.at(v.dist);
+      const p = v.path.at(v.dist);
       // seitlicher Versatz senkrecht zur Laufrichtung
       v.x = p.x - p.dz * v.offset;
       v.z = p.z + p.dx * v.offset;

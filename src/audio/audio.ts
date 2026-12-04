@@ -79,6 +79,9 @@ export const SOUNDS: Record<SoundId, SoundRule> = {
   'amb.owl': rule('ambience', 0.6, 1, 4, 1.6, 0),
   'amb.thunder': rule('ambience', 0.9, 1, 4, 3.5, 0),
   'amb.strike': rule('ambience', 0.9, 1, 0.6, 2.2, 0),
+  'door.open': rule('sfx', 0.7, 1, 0.1, 0.7, 0.06),
+  'door.close': rule('sfx', 0.8, 1, 0.1, 0.5, 0.05),
+  'door.locked': rule('sfx', 0.8, 1, 0.15, 0.4, 0.04),
 };
 
 /** Klang eines Spukwesens beim Auslösen; ohne eigenen Klang der seiner Schreckensart. */
@@ -103,6 +106,10 @@ export function soundFor(e: GameEvent): SoundId | null {
       return 'build';
     case 'sell':
       return 'sell';
+    case 'door':
+      return e.open ? 'door.open' : 'door.close';
+    case 'doorDenied':
+      return 'door.locked';
     case 'waveEnd':
       return 'waveEnd';
     case 'won':
@@ -121,6 +128,7 @@ export interface AudioWorld {
   panAt(x: number, z: number): number;
   rooms: RoomSpot[];
   slot(index: number): { x: number; z: number } | null;
+  door(index: number): { x: number; z: number } | null;
   visitor(id: number): { x: number; z: number } | null;
   clock(wave: number): string;
   /** Fortschritt der Nacht 0..1 */
@@ -348,6 +356,8 @@ export class AudioEngine {
       let pan = 0;
       if (e.kind === 'fire' || e.kind === 'build' || e.kind === 'sell')
         pan = this.panAt(this.world?.slot(e.slot) ?? null);
+      else if (e.kind === 'door' || e.kind === 'doorDenied')
+        pan = this.panAt(this.world?.door(e.door) ?? null);
       else if (e.kind === 'lure' || e.kind === 'flee')
         pan = this.panAt(this.world?.visitor(e.visitor) ?? null);
       this.play(id, { pan });
