@@ -4,7 +4,8 @@ import { SCARE_TYPES, type HauntDef, type Reaction, type VisitDef } from '../gam
 import type { I18n, MessageKey } from '../i18n';
 import { iconSvg, SCARE_COLORS } from './icons';
 import { crackCount, mirrorSvg } from './mirror';
-import { shareOrCopy } from './report';
+import { FeedbackUi } from './feedbackUi';
+import { deviceLabel } from './report';
 import type { SoundId } from '../audio/synth';
 
 /**
@@ -60,6 +61,7 @@ export class GameUi {
   private lastMirror = '';
   private lastNext = '';
   private hintAllowed = true;
+  private readonly feedback: FeedbackUi;
 
   constructor(
     private game: Game,
@@ -80,7 +82,12 @@ export class GameUi {
     $('briefing-close').addEventListener('click', () => this.closeBriefing());
     $('sheet-close').addEventListener('click', () => this.closeSheet());
     $('end-again').addEventListener('click', () => this.cb.onRestart());
-    $('end-report').addEventListener('click', () => void this.shareReport());
+    this.feedback = new FeedbackUi(i18n, {
+      sound: (id) => cb.sound(id),
+      onOpenChange: () => this.syncPause(),
+    });
+    $('btn-feedback').addEventListener('click', () => this.openFeedback('live'));
+    $('end-feedback').addEventListener('click', () => this.openFeedback('end'));
     document.addEventListener('keydown', (e) => this.onKey(e));
     // Jeder Knopf klickt hörbar (Karten haben eigene Klänge)
     document.addEventListener('click', (e) => {
@@ -89,11 +96,14 @@ export class GameUi {
     });
     // Wer die App verlässt (Anruf, anderer Tab), findet das Spiel pausiert wieder
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden && this.game.phase === 'wave') this.setPaused(true);
+      // (Feedback hält das Spiel ohnehin an, z. B. beim Wechsel zu WhatsApp)
+      if (document.hidden && this.game.phase === 'wave' && !this.feedback.isOpen)
+        this.setPaused(true);
     });
     $('icon-visitors').innerHTML = iconSvg('book', 'currentColor', 20);
     $('stat-house').addEventListener('click', () => this.cb.sound('ui.tap'));
     $('btn-pause').innerHTML = iconSvg('pause', 'currentColor', 22);
+    $('btn-feedback').innerHTML = iconSvg('chat', 'currentColor', 22);
     i18n.onChange(() => {
       this.lastRender = '';
       this.lastMirror = '';
@@ -111,6 +121,8 @@ export class GameUi {
     this.closeSheet();
     this.setPaused(false);
     $('end').hidden = true;
+    this.feedback.close();
+    this.feedback.resetEnd();
     this.lastRender = '';
     this.shownShivers = -1;
     this.shownHealth = -1;
@@ -157,7 +169,37 @@ export class GameUi {
     $('pause').hidden = !paused;
     this.cb.sound(paused ? 'ui.open' : 'ui.close');
     if (paused) $('pause-resume').focus({ preventScroll: true });
-    this.cb.onPauseChange(paused || !$('briefing').hidden);
+    this.syncPause();
+  }
+
+  /** Spiel steht still, solange Pause, Gästebuch oder Feedback offen ist */
+  private syncPause(): void {
+    this.cb.onPauseChange(this.paused || !$('briefing').hidden || this.feedback.isOpen);
+  }
+
+  // ---------- Feedback ----------
+
+  private openFeedback(mode: 'live' | 'end'): void {
+    this.closeSheet();
+    if (this.paused) this.setPaused(false);
+    this.feedback.open(mode, mode === 'end' ? this.cb.getReportText() : this.liveContext());
+  }
+
+  /** Wo im Spiel das Feedback entstand: Version, Nacht, Uhrzeit, Gerät */
+  private liveContext(): string {
+    const g = this.game;
+    const t = this.i18n.t.bind(this.i18n);
+    return t('feedback.liveContext', {
+      version: __APP_VERSION__,
+      mission: g.mission.id,
+      time: g.clock(g.wave),
+      wave: Math.min(g.wave + 1, g.waveCount),
+      total: g.waveCount,
+      phase: t(g.phase === 'wave' ? 'feedback.phaseWave' : 'feedback.phaseBuild'),
+      health: g.houseHealth,
+      max: g.mission.houseHealth,
+      device: deviceLabel(),
+    });
   }
 
   private renderPause(): void {
@@ -184,6 +226,14 @@ export class GameUi {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     const onButton = e.target instanceof HTMLButtonElement;
     const key = e.key.toLowerCase();
+    if (this.feedback.isOpen) {
+      // Beim Schreiben keine Spielkürzel; Escape schließt nur das Formular
+      if (key === 'escape') {
+        this.feedback.close();
+        e.preventDefault();
+      }
+      return;
+    }
     if (key === 'escape') {
       if (!$('sheet').hidden) this.closeSheet();
       else if (!$('briefing').hidden) this.closeBriefing();
@@ -214,7 +264,7 @@ export class GameUi {
 
   /** true, solange ein Dialog offen ist (Pause, Besucherliste, Ende) */
   get modalOpen(): boolean {
-    return this.paused || !$('briefing').hidden || !$('end').hidden;
+    return this.paused || !$('briefing').hidden || !$('end').hidden || this.feedback.isOpen;
   }
 
   get sheetOpen(): boolean {
@@ -256,7 +306,7 @@ export class GameUi {
   private closeBriefing(): void {
     $('briefing').hidden = true;
     this.cb.sound('ui.close');
-    this.cb.onPauseChange(this.paused);
+    this.syncPause();
   }
 
   private sprite(visitor: string): string {
@@ -576,10 +626,8 @@ export class GameUi {
         note ? `<span>${note}</span>` : ''
       }`;
     $('end-again').textContent = t('end.again');
-    const canShare = matchMedia('(pointer: coarse)').matches && 'share' in navigator;
-    $('end-report').textContent = t(canShare ? 'report.share' : 'report.copy');
-    $('end-report-status').textContent = '';
-    $<HTMLTextAreaElement>('end-report-text').hidden = true;
+    $('end-feedback').innerHTML =
+      `${iconSvg('chat', 'currentColor', 20)} ${t('feedback.endButton')}`;
     this.closeSheet();
     $('pause').hidden = true;
     $('end').hidden = false;
@@ -592,20 +640,6 @@ export class GameUi {
       wins > 0
         ? this.i18n.t('end.best', { stars: '★'.repeat(stars) + '☆'.repeat(3 - stars), wins })
         : '';
-  }
-
-  private async shareReport(): Promise<void> {
-    const text = this.cb.getReportText();
-    const result = await shareOrCopy(text);
-    const status = $('end-report-status');
-    const area = $<HTMLTextAreaElement>('end-report-text');
-    if (result === 'copied') status.textContent = this.i18n.t('report.copied');
-    if (result === 'failed') {
-      status.textContent = this.i18n.t('report.copyFailed');
-      area.value = text;
-      area.hidden = false;
-      area.select();
-    }
   }
 
   // ---------- Werte oben und Knöpfe unten ----------
@@ -662,6 +696,7 @@ export class GameUi {
     speed.innerHTML = `${iconSvg(this.speed === 1 ? 'play' : 'fast', 'currentColor', 18)} ×${this.speed} <kbd class="key">F</kbd>`;
     speed.setAttribute('aria-label', t('hud.speed', { speed: this.speed }));
     $('btn-pause').hidden = over;
+    $('btn-feedback').hidden = over;
     $('hint').hidden = g.phase !== 'build' || !this.hintAllowed;
     if (this.selectedSlot !== null) this.refreshAffordable();
   }

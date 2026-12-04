@@ -6,8 +6,8 @@ Kurz, damit möglichst viele antworten. Tester brauchen kein Konto und keine App
 
 1. Tom schickt den Link: <https://mroctogram.github.io/BooBastion/> (Handy quer oder PC).
 2. **Nichts erklären.** Ob das Spiel ohne Erklärung verständlich ist, ist genau die wichtigste Frage. Wenn jemand fragt, merken, was gefragt wurde, und erst danach antworten.
-3. Am Ende der Runde tippt der Tester auf **Testbericht teilen** (Handy) bzw. **Testbericht kopieren** (PC). Der Bericht enthält schon die fünf Fragen und eine Code-Zeile mit den Spielzahlen.
-4. Tester beantwortet die Fragen direkt darunter und schickt alles an Tom, z. B. per WhatsApp.
+3. Feedback geht jederzeit über den **Sprechblasen-Knopf** oben rechts (das Spiel hält an) und am Ende der Nacht über **Feedback geben**. Es öffnet sich ein kleines Formular: Sterne (1 bis 5) für Spaß, Verständlichkeit, Grusel und Aussehen, dazu Freitext. Am Ende stehen dort die festen Fragen 1 bis 5.
+4. **Per WhatsApp senden** öffnet WhatsApp mit dem fertigen Text; der Tester wählt den Chat mit Tom und schickt ab. Alternativen: **Per Mail** (Empfänger selbst eintragen) oder **Text kopieren**. Das Spiel hängt Spielstand bzw. Testbericht mit Code-Zeile selbst an. Absichtlich stehen keine Kontaktdaten im Code, weil Repo und Seite öffentlich sind.
 5. Tom gibt die Berichte an Claude weiter (einfach einfügen), Claude wertet sie aus.
 
 ## Die fünf festen Fragen

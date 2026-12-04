@@ -57,6 +57,13 @@
           ><kbd class="key">B</kbd>
         </button>
         <button
+          id="btn-feedback"
+          type="button"
+          class="btn btn-icon"
+          data-i18n-aria-label="feedback.button"
+          data-tip="tip.feedback"
+        ></button>
+        <button
           id="btn-pause"
           type="button"
           class="btn btn-icon"
@@ -240,9 +247,34 @@
         </div>
         <div class="report">
           <p class="report-hint" data-i18n="report.hint"></p>
-          <button id="end-report" type="button" class="btn"></button>
-          <p id="end-report-status" class="report-status" role="status"></p>
-          <textarea id="end-report-text" class="report-text" readonly hidden></textarea>
+          <button id="end-feedback" type="button" class="btn btn-block"></button>
+        </div>
+      </div>
+    </div>
+
+    <div
+      id="feedback"
+      class="overlay dim"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="feedback-title"
+    >
+      <div class="panel feedback-panel">
+        <div class="feedback-head">
+          <h2 id="feedback-title"></h2>
+          <button id="feedback-close" type="button" class="btn btn-icon btn-ghost">✕</button>
+        </div>
+        <p id="feedback-intro"></p>
+        <form id="feedback-form" class="feedback-form"></form>
+        <div class="feedback-actions">
+          <button id="feedback-whatsapp" type="button" class="btn btn-primary btn-block"></button>
+          <div class="feedback-more">
+            <button id="feedback-mail" type="button" class="btn btn-ghost"></button>
+            <button id="feedback-copy" type="button" class="btn btn-ghost"></button>
+          </div>
+          <p id="feedback-status" class="report-status" role="status"></p>
+          <textarea id="feedback-fallback" class="report-text" readonly hidden></textarea>
         </div>
       </div>
     </div>
