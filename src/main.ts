@@ -1,6 +1,6 @@
 import { MISSIONS } from './game/content';
 import { Game } from './game/simulation';
-import { createI18n } from './i18n';
+import { createI18n, dictionaries, type MessageKey } from './i18n';
 import { attachCameraControls } from './engine/cameraControls';
 import { IsoCamera } from './engine/isoCamera';
 import { VisitorCamera, type ViewCamera } from './engine/viewCamera';
@@ -15,6 +15,8 @@ import { openSave } from './save/save';
 import { setupSaveUi } from './ui/saveUi';
 import { Feel } from './feel/feel';
 import { AudioEngine } from './audio/audio';
+import { Reactor } from './game/reactions';
+import { SpeechBubbles } from './ui/speech';
 import { VISITORS } from './game/content';
 import { EMPTY_MEMORY, Tutorial, type CoachTarget, type TutorialMemory } from './game/tutorial';
 import { Coach } from './ui/coach';
@@ -156,12 +158,30 @@ function start(container: HTMLElement): void {
     visitorCam.setAspect(w / Math.max(1, h));
   });
 
+  // Ton kennt Räume, Richtung im Bild und Uhrzeit: Raumgeräusche kommen aus ihrer Ecke
+  audio.setWorld({
+    panAt: (x, z) => {
+      const p = view.project(x, 0, z, activeView().camera, size.w, size.h);
+      return Math.max(-1, Math.min(1, (p.x / Math.max(1, size.w)) * 2 - 1));
+    },
+    rooms: game.map.rooms.map((r) => ({ kind: r.kind, x: r.x + r.w / 2, z: r.z + r.d / 2 })),
+    slot: (i) => game.map.slots[i] ?? null,
+    visitor: (id) => game.visitors.find((v) => v.id === id) ?? null,
+    clock: (wave) => game.clock(wave),
+    night: () => Math.min(1, (game.wave + (game.phase === 'wave' ? 0.5 : 0)) / game.waveCount),
+  });
+  // Reaktionen der Besuchergruppen: Sprechblasen, Stimmen, Zusammenrücken
+  let reactor = new Reactor((key) => key in dictionaries.de);
+  const speech = new SpeechBubbles(document.getElementById('speech')!);
+
   const ui = new GameUi(game, i18n, {
     onRestart: () => {
       game = newGame();
       stats = newStats(game);
       roundMeter = new FrameMeter();
       tutorial = newTutorial(game);
+      reactor = new Reactor((key) => key in dictionaries.de);
+      speech.clear();
       coach.hideTip();
       lastReport = '';
       view = new ManorView(game, import.meta.env.BASE_URL);
@@ -321,6 +341,12 @@ function start(container: HTMLElement): void {
     if (stressCount === 0) {
       feel.handle(events);
       audio.handle(events);
+      const reactions = reactor.process(events, game);
+      view.react(reactions);
+      audio.voices(reactions, (id) => game.visitors.find((v) => v.id === id)?.def.id ?? null);
+      for (const r of reactions) {
+        if (r.line) speech.say(r.visitor, i18n.t(r.line as MessageKey), r.kind);
+      }
       tutorial.onEvents(events);
       const memory = tutorial.takeMemory();
       if (memory) saveTutorial(memory);
@@ -337,6 +363,14 @@ function start(container: HTMLElement): void {
       }
       audio.setTension(game.phase === 'wave' ? Math.min(1, 0.3 + game.wave / game.waveCount) : 0);
     }
+    audio.update();
+    speech.update(paused ? 0 : dt, (id) => {
+      const v = game.visitors.find((x) => x.id === id);
+      if (!v || v.state === 'gone' || id === view.hiddenVisitorId) return null;
+      const p = view.project(v.x, v.def.height + 0.35, v.z, activeView().camera, size.w, size.h);
+      const rect = renderer.domElement.getBoundingClientRect();
+      return { x: p.x + rect.left, y: p.y + rect.top };
+    });
     ui.handleEvents(events, (id) => {
       const v = game.visitors.find((x) => x.id === id);
       return v

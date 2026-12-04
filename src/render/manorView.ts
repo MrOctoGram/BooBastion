@@ -34,6 +34,7 @@ import { drawMirror, MIRROR } from '../ui/mirror';
 import { furnish } from '../game/rooms';
 import { fearOf, fearStage, pulseOf, type FearStage } from '../game/fear';
 import { buildRooms, type RoomVisuals } from './roomView';
+import type { VisitorReaction } from '../game/reactions';
 
 /**
  * Grafik der Graubox: baut das Herrenhaus aus einfachen Formen und zeigt den
@@ -122,6 +123,9 @@ export class ManorView {
   private readonly ringGeometry = new RingGeometry(0.85, 1, 48);
   private readonly heartLight: PointLight;
   private time = 0;
+  /** Zusammenrücken je Besuchsgruppe 1 → 0 und Mittelpunkt der Gruppe */
+  private readonly huddle = new Map<number, number>();
+  private readonly partyCenter = new Map<number, { x: number; z: number }>();
   private readonly floating: Sprite[] = [];
   /** abgebaute Spukwesen, die gerade verschwinden */
   private readonly dying: { view: Group; age: number }[] = [];
@@ -659,7 +663,23 @@ export class ManorView {
     }
   }
 
+  /** Reaktionen der Gruppen: zusammenzucken, verzaubert stehen, zusammenrücken. */
+  react(reactions: VisitorReaction[]): void {
+    for (const r of reactions) {
+      if (r.huddle > 0) this.huddle.set(r.party, Math.max(this.huddle.get(r.party) ?? 0, r.huddle));
+      const view = this.visitorViews.get(r.visitor);
+      if (!view) continue;
+      // Zusammenzucken: kleiner Hüpfer und die Blase poppt auf
+      if (r.kind === 'yelp' || r.kind === 'panic') view.jump = Math.max(view.jump, 0.55);
+      if (r.kind !== 'shrug') view.pop = 1;
+    }
+  }
+
   /** First-Person-Vorbereitung: diese Figur ausblenden, weil die Kamera in ihr steckt. */
+  get hiddenVisitorId(): number | null {
+    return this.hiddenVisitor;
+  }
+
   setHiddenVisitor(id: number | null): void {
     this.hiddenVisitor = id;
   }
@@ -722,6 +742,28 @@ export class ManorView {
         this.scene.remove(d.view);
         this.dying.splice(i, 1);
       }
+    }
+
+    // Gruppen rücken nach einem Schreck zusammen und lösen sich langsam wieder
+    this.partyCenter.clear();
+    const counts = new Map<number, number>();
+    for (const v of game.visitors) {
+      if (!v.party || v.state === 'fleeing' || !this.huddle.has(v.party)) continue;
+      const c = this.partyCenter.get(v.party) ?? { x: 0, z: 0 };
+      c.x += v.x;
+      c.z += v.z;
+      this.partyCenter.set(v.party, c);
+      counts.set(v.party, (counts.get(v.party) ?? 0) + 1);
+    }
+    for (const [party, c] of this.partyCenter) {
+      const n = counts.get(party)!;
+      c.x /= n;
+      c.z /= n;
+    }
+    for (const [party, h] of this.huddle) {
+      const next = h - dt * 0.35;
+      if (next <= 0) this.huddle.delete(party);
+      else this.huddle.set(party, next);
     }
 
     // Besucher abgleichen
@@ -826,10 +868,19 @@ export class ManorView {
     // Zittern: kleines, schnelles Beben quer zur Blickrichtung
     const shiver =
       stage === 'trembling' && !calmMotion ? Math.sin(this.time * 47 + view.phase) * 0.022 : 0;
+    // Zusammenrücken: zur Mitte der Gruppe ziehen (nur Darstellung, Spiellogik bleibt gleich)
+    let px = v.x;
+    let pz = v.z;
+    const center = v.state !== 'fleeing' ? this.partyCenter.get(v.party) : undefined;
+    if (center) {
+      const pull = Math.min(1, this.huddle.get(v.party) ?? 0) * 0.45;
+      px += (center.x - v.x) * pull;
+      pz += (center.z - v.z) * pull;
+    }
     view.root.position.set(
-      v.x + SCREEN_RIGHT.x * shiver,
+      px + SCREEN_RIGHT.x * shiver,
       (walking ? Math.abs(Math.sin(view.phase)) * 0.05 : 0) + hop,
-      v.z + SCREEN_RIGHT.z * shiver,
+      pz + SCREEN_RIGHT.z * shiver,
     );
 
     if (v.state === 'fascinated') {
