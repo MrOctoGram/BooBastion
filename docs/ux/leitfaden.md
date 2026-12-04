@@ -19,7 +19,7 @@ Gilt für jeden Bildschirm und jedes Bedienelement in Boo Bastion. Ziel: ein Spi
 | Besucherliste als Textwand vor dem Start | Viele lesen sie nicht | Einstieg durch Spielen, siehe [einstieg.md](einstieg.md) | erledigt |
 | Kaum Rückmeldung bei Treffern, Bauen und Verlust                              | Spiel fühlt sich flach an                               | Game Feel, siehe [game-feel.md](game-feel.md)              | erledigt      |
 | Kein Ton | Grusel fehlt | [Sound-Richtung](../sound/sound-richtung.md) | erledigt |
-| Farbe als einziges Unterscheidungsmerkmal an manchen Stellen                  | Für Farbenblinde schwer                                 | Barrierefreiheit (Schritt 5)                               | offen         |
+| Farbe als einziges Unterscheidungsmerkmal an manchen Stellen | Für Farbenblinde schwer | [Barrierefreiheit](barrierefreiheit.md) | erledigt |
 
 ## 2. Grundsätze
 

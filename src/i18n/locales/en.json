@@ -124,5 +124,19 @@
   "tut.newVisitor": "New: {visitor}",
   "tut.gotIt": "Got it",
   "settings.tips": "Hints",
-  "settings.resetTips": "Replay intro"
+  "settings.resetTips": "Replay intro",
+  "settings.tabGeneral": "General",
+  "settings.tabSound": "Sound",
+  "settings.tabAccess": "Accessibility",
+  "settings.textSize": "Text size",
+  "settings.palette": "Colours",
+  "settings.paletteNormal": "Default",
+  "settings.paletteCvd": "Colour-blind",
+  "settings.gameSpeed": "Game speed",
+  "settings.speedSlow": "Relaxed",
+  "settings.speedNormal": "Normal",
+  "settings.motion": "Motion",
+  "settings.motionAuto": "System",
+  "settings.motionReduced": "Reduced",
+  "settings.motionFull": "Full"
 }

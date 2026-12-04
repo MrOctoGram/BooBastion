@@ -15,7 +15,23 @@ export interface Settings {
   volMaster: number;
   volSfx: number;
   volAmbience: number;
+  /** Faktor für alle Schriftgrößen */
+  textSize: number;
+  /** Farbpalette der Schreckensarten */
+  palette: 'normal' | 'cvd';
+  /** Spieltempo-Faktor (Barrierefreiheit: ruhiger spielen) */
+  gameSpeed: number;
+  /** Bewegung: wie im Betriebssystem, reduziert oder voll */
+  motion: 'auto' | 'reduced' | 'full';
 }
+
+/** Erlaubte Werte für Auswahl-Einstellungen. Alles andere fällt auf den Standard zurück. */
+export const CHOICES = {
+  textSize: [0.9, 1, 1.15, 1.3],
+  palette: ['normal', 'cvd'],
+  gameSpeed: [0.7, 1],
+  motion: ['auto', 'reduced', 'full'],
+} as const satisfies Partial<Record<keyof Settings, readonly unknown[]>>;
 
 export const DEFAULTS: Settings = {
   shake: true,
@@ -24,6 +40,10 @@ export const DEFAULTS: Settings = {
   volMaster: 0.8,
   volSfx: 1,
   volAmbience: 0.6,
+  textSize: 1,
+  palette: 'normal',
+  gameSpeed: 1,
+  motion: 'auto',
 };
 
 const KEY = 'boobastion.settings.v1';
@@ -46,8 +66,12 @@ export class SettingsStore {
       // Nur bekannte Schlüssel mit passendem Typ übernehmen
       const out: Partial<Settings> = {};
       for (const k of Object.keys(DEFAULTS) as (keyof Settings)[]) {
-        if (typeof parsed[k] === typeof DEFAULTS[k])
-          (out as Record<string, unknown>)[k] = parsed[k];
+        const v = parsed[k];
+        if (typeof v !== typeof DEFAULTS[k]) continue;
+        const allowed = (CHOICES as Partial<Record<keyof Settings, readonly unknown[]>>)[k];
+        if (allowed && !allowed.includes(v)) continue;
+        if (typeof v === 'number' && !(v >= 0 && v <= 2)) continue;
+        (out as Record<string, unknown>)[k] = v;
       }
       return out;
     } catch {
