@@ -40,6 +40,8 @@ export interface HauntDef {
   /** Verlangsamung 0..1 für `slowDuration` Sekunden */
   slow?: number;
   slowDuration?: number;
+  /** Raumtypen, zu denen das Spukwesen passt: dort wirkt es stärker, anderswo schwächer */
+  rooms: string[];
 }
 
 export interface Vec2 {
@@ -54,7 +56,8 @@ export interface RoomDef {
   z: number;
   w: number;
   d: number;
-  floor: string;
+  /** Raumtyp aus src/game/data/rooms.json (Küche, Bibliothek …): Einrichtung, Tapete, Licht, passender Spuk */
+  kind: string;
 }
 
 export interface WallDef {

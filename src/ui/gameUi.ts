@@ -1,5 +1,5 @@
 import { HAUNTS, visitorById } from '../game/content';
-import type { Game, GameEvent } from '../game/simulation';
+import { RULES, type Game, type GameEvent } from '../game/simulation';
 import { SCARE_TYPES, type HauntDef, type Reaction, type VisitDef } from '../game/types';
 import type { I18n, MessageKey } from '../i18n';
 import { iconSvg, SCARE_COLORS } from './icons';
@@ -399,10 +399,12 @@ export class GameUi {
     return new Intl.NumberFormat(this.i18n.locale).format(n);
   }
 
-  private hauntDetail(h: HauntDef): string {
+  /** Werte eines Spukwesens auf diesem Platz: Schrecken schon mit Raum-Faktor */
+  private hauntDetail(h: HauntDef, slot: number | null): string {
     const t = this.i18n.t.bind(this.i18n);
+    const power = slot === null ? 1 : this.game.fits(slot, h.id) ? RULES.roomFit : RULES.roomMisfit;
     return `${t('build.detail', {
-      damage: this.fmt(h.damage),
+      damage: this.fmt(Math.round(h.damage * power)),
       seconds: this.fmt(h.cooldown),
       range: this.fmt(h.range),
     })} · ${t(h.area ? 'build.area' : 'build.single')}`;
@@ -421,7 +423,8 @@ export class GameUi {
       body.innerHTML = `
         <div class="haunt-info">
           <span class="type" style="--c:${SCARE_COLORS[d.type]}">${iconSvg(d.type, SCARE_COLORS[d.type], 22)} ${t(`scare.${d.type}` as MessageKey)}</span>
-          <span>${this.hauntDetail(d)}</span>
+          <span>${this.hauntDetail(d, slot)}</span>
+          ${this.fitLabel(d.id, slot)}
           <button type="button" id="btn-sell" class="btn btn-danger">${t('build.sell', { value: this.game.sellValue(slot) })}</button>
         </div>`;
       $('btn-sell').addEventListener('click', () => {
@@ -430,17 +433,27 @@ export class GameUi {
       });
       this.cb.onSelectSlot(slot, d.range);
     } else {
-      $('sheet-title').textContent = t('build.title');
-      body.innerHTML = `<div class="cards">${HAUNTS.map(
-        (h, i) => `
-        <button type="button" class="card" data-haunt="${h.id}" aria-pressed="false" style="--c:${SCARE_COLORS[h.type]}">
+      const room = this.game.roomOf(slot);
+      $('sheet-title').textContent = room
+        ? t('build.titleIn', { room: t(`room.${room.id}` as MessageKey) })
+        : t('build.title');
+      // Was zum Raum passt, steht vorne
+      const order = [...HAUNTS].sort(
+        (a, b) => Number(this.game.fits(slot, b.id)) - Number(this.game.fits(slot, a.id)),
+      );
+      body.innerHTML = `<div class="cards">${order
+        .map(
+          (h, i) => `
+        <button type="button" class="card ${this.game.fits(slot, h.id) ? 'fits' : 'misfit'}" data-haunt="${h.id}" aria-pressed="false" style="--c:${SCARE_COLORS[h.type]}">
           <kbd class="key">${i + 1}</kbd>
           <span class="card-icon">${iconSvg(h.type, SCARE_COLORS[h.type], 26)}</span>
           <span class="card-name">${t(`haunt.${h.id}` as MessageKey)}</span>
           <span class="card-meta">${t(`scare.${h.type}` as MessageKey)} · ${t(h.area ? 'build.area' : 'build.single')}</span>
+          ${this.fitLabel(h.id, slot)}
           <span class="card-cost">${iconSvg('shiver', '#e8e2d6', 14)} ${h.cost} <span class="card-missing"></span></span>
         </button>`,
-      ).join('')}</div>`;
+        )
+        .join('')}</div>`;
       body.querySelectorAll<HTMLButtonElement>('.card').forEach((btn) => {
         const id = btn.dataset.haunt!;
         btn.addEventListener('click', () => this.activateCard(id, this.lastPointer !== 'mouse'));
@@ -456,11 +469,21 @@ export class GameUi {
     this.refreshAffordable();
   }
 
+  /** Kleines Schild: passt das Spukwesen in diesen Raum? */
+  private fitLabel(hauntId: string, slot: number): string {
+    const t = this.i18n.t.bind(this.i18n);
+    const fits = this.game.fits(slot, hauntId);
+    const pct = Math.round(Math.abs((fits ? RULES.roomFit : RULES.roomMisfit) - 1) * 100);
+    return fits
+      ? `<span class="card-fit fits">${iconSvg('house', 'currentColor', 13)} ${t('build.fits', { pct })}</span>`
+      : `<span class="card-fit misfit">${t('build.misfit', { pct })}</span>`;
+  }
+
   private previewHaunt(id: string): void {
     if (this.selectedSlot === null) return;
     const h = HAUNTS.find((x) => x.id === id)!;
     this.cb.onSelectSlot(this.selectedSlot, h.range);
-    if (!this.armedHaunt) $('sheet-detail').textContent = this.hauntDetail(h);
+    if (!this.armedHaunt) $('sheet-detail').textContent = this.hauntDetail(h, this.selectedSlot);
   }
 
   /**
@@ -485,7 +508,8 @@ export class GameUi {
         .querySelectorAll<HTMLButtonElement>('#sheet .card')
         .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.haunt === id)));
       this.cb.onSelectSlot(slot, h.range);
-      $('sheet-detail').textContent = `${this.hauntDetail(h)} · ${this.i18n.t('build.confirm')}`;
+      $('sheet-detail').textContent =
+        `${this.hauntDetail(h, slot)} · ${this.i18n.t('build.confirm')}`;
       return;
     }
     if (this.game.build(slot, id)) this.closeSheet();

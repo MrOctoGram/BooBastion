@@ -1,6 +1,6 @@
 # Boo Bastion – Gesamtkonzept und Entwicklungsplan
 
-Stand: 3. Dezember 2026 · Verantwortlich: Tom (Entscheidungen), Claude (Umsetzung)
+Stand: 4. Dezember 2026 · Verantwortlich: Tom (Entscheidungen), Claude (Umsetzung)
 
 Dieses Dokument ist der rote Faden für das Projekt. Es beschreibt nur den **aktuellen Stand**. Wann was entschieden wurde, steht im Entscheidungslog (Abschnitt 9). Überholte Ideen stehen kurz im Anhang. Wer an Boo Bastion arbeitet, liest zuerst dieses Dokument.
 
@@ -83,7 +83,7 @@ Eine Mission dauert etwa 8 bis 15 Minuten: Vorbereitung und 8 bis 15 Wellen in e
 
 | Wert | Bedeutung | Startwert im Prototyp |
 |---|---|---|
-| Mut | „Lebenspunkte“ eines Besuchers. Bei 0 flieht er | 20 bis 400 je nach Typ |
+| Mut | Wie mutig ein Besucher noch ist. Bei 0 flieht er. **Kein Balken:** Die Figur zeigt ihre Angst selbst (Abschnitt 4, „Sichtbare Angst“), genaue Zahl nur per Halten oder Zeigen | 20 bis 400 je nach Typ |
 | Schauder | Währung für Spukwesen und Ausbau, aus fliehenden Besuchern | 150 |
 | Spukenergie | Füllt sich durch Schauerketten, bezahlt Spukkarten | 0, höchstens 100 |
 | Hausfrieden | Leben des Hauses. Im Spiel als **Spiegel der Gräfin** (Herrenhaus): Jeder Besucher, der ihn erreicht, schlägt 1 bis 5 Risse hinein, bei 0 zerspringt er. Keine Zahl im HUD | 20 |
@@ -134,6 +134,46 @@ Jeder Besuchertyp reagiert auf jede Schreckensart auf eine von vier Arten:
 **Gewöhnung:** Trifft dieselbe Art denselben Besucher mehrmals, wirkt sie jedes Mal 15 % schwächer, höchstens −45 %. Ein Symbol über dem Kopf zeigt das an. Nach 6 Sekunden ohne Treffer dieser Art ist die Gewöhnung weg.
 
 **Entdecken:** Ängste neuer Typen trägt das Spiel ins Bestiarium ein, sobald man sie beobachtet hat.
+
+### Sichtbare Angst statt Lebensbalken
+
+Über den Besuchern steht kein Balken. Die Figur zeigt selbst, wie viel Angst sie hat. Logik in `src/game/fear.ts`, Darstellung in `src/render/manorView.ts`.
+
+| Stufe | Ab verlorenem Mut | Körpersprache | Blase neben dem Kopf |
+|---|---|---|---|
+| Gelassen | 0 % | normaler Gang | keine |
+| Nervös | 20 % | sieht sich alle 1,5 bis 3 s über die Schulter um, hastigere Schritte, leicht geduckt | gelbes **?** |
+| Zittert | 60 % | bebt, duckt sich, wird blass, sieht sich öfter um | blaue **Schweißtropfen** |
+| Flieht | 100 % | Schreck-Sprung, rennt zurück | rotes **!** |
+
+- **Herzschlag:** Die Blase pocht im Puls des Besuchers (ba-dum). Er steigt mit der Angst von 70 auf 170, auf der Flucht 190.
+- **Genaue Werte nur auf Nachfrage:** Figur auf dem Handy gedrückt halten oder mit der Maus darauf zeigen: Name, Zustand, Mut x von y, Puls.
+- **Barrierefreiheit:** Jede Stufe hat eigene Form (?, Tropfen, !) und Farbe. Bei reduzierter Bewegung kein Zittern und kein Pochen.
+- Das Schild mit den Ängsten (×2) und Vorlieben (♥) bleibt über dem Kopf.
+- **Später:** Gesichter als Wechselteile (neutral, erschrocken, panisch, verzückt, Abschnitt 8) und eigene Posen ersetzen das Spiegeln und Beben.
+
+### Räume und passender Spuk
+
+Jeder Raum hat einen festen **Raumtyp** mit eigener Einrichtung, Tapete, Bodenart und Lichtfarbe. Daten: `src/game/data/rooms.json`, Logik `src/game/rooms.ts`, Grafik `src/render/roomView.ts`.
+
+**Jede Nacht sieht anders aus.** Pro Nacht wird zufällig gewählt, welche Möbel wo stehen, welche Tapete klebt und wie verfallen ein Raum ist. Verfall zeigt sich als Wasserflecken, abgelöste Tapete, schiefe Bilder, Spinnweben, verwelkte Pflanzen, zerbrochenes Geschirr und flackerndes Licht. Möbel haben keine Spielwirkung und stehen nie auf dem Laufweg oder einem Bauplatz. Mit `?haus=123` erscheint immer dieselbe Einrichtung (für Vergleiche und Fehlerberichte).
+
+| Raumtyp | Boden | Licht | Typische Möbel | Passender Spuk |
+|---|---|---|---|---|
+| Eingangshalle | Schachbrett | warmes Bernstein | Standuhr, Garderobe, Konsole, Bank, Palme | Dienstbotenklingeln, Ahnenporträt, Kronleuchter, Ritterrüstung |
+| Salon | Parkett | rötlich | Kamin, Sofa, Sessel, Lampentisch | Hausorgel, Erlöschende Kerzen, Kronleuchter |
+| Bibliothek | Dielen | Lesegold | Bücherregale, Sessel, Schreibtisch, Globus, Bücherstapel | Erlöschende Kerzen, Ahnenporträt |
+| Küche | Fliesen | blassgelb | Herd, Tellerbord, Tisch, Stühle, Fässer | Dienstbotenklingeln, Erlöschende Kerzen, **Fliegendes Geschirr** |
+| Ahnengalerie | Parkett | kaltes Blau | Büsten, Vasen, viele Bilder | Ahnenporträt, Ritterrüstung |
+
+**Regel:** Ein Spukwesen im passenden Raum wirkt **×1,25**, in einem fremden Raum **×0,65**. Man darf überall bauen, aber die Bauleiste nennt den Raum, zeigt passende Spukwesen zuerst und markiert sie mit Haus-Symbol („passt, +25 %“), fremde gestrichelt („fremd, −35 %“). Im Haus ist das Symbol eines fremd stehenden Spukwesens blasser.
+
+**Balance (Simulation, `tests/balance.test.ts`):** Mit nur drei Spukwesen hält der Spiegel 17 von 20, wenn man auf die Räume achtet, und 2 von 20, wenn nicht. Ohne Raumregel waren es 11. Wer alles ausbaut, gewinnt die erste Nacht wie bisher.
+
+**Geplant:**
+- Weitere Raumtypen für die nächsten Häuser: Kinderzimmer (Spielzeug, das sich bewegt), Bad (Dame im Spiegel), Keller (Heizkessel, Ketten), Wohnküche und Flur im Smart Home.
+- **Selbst gestalten:** Freigeschaltete Tapeten, Böden und Möbel zwischen den Missionen selbst wählen (Meta-Progression, Abschnitt 6). Die zufällige Einrichtung bleibt der Standard.
+- Spukwesen „bewohnen“ ein Möbelstück im Raum (die Standuhr schlägt, das Geschirr im Tellerbord fliegt), statt als eigenes Objekt dazuzukommen.
 
 ### Besuche und Anlässe
 
@@ -364,6 +404,9 @@ Getestet wird laufend mit Toms Bekanntenkreis über die Web-Vorschau. Nach jeder
 | 04.12.2026 | Lebenspunkte werden zum **Spiegel der Gräfin**, der Risse bekommt und zerspringt (Tom wählte ihn statt Herz oder Kerzen) |
 | 04.12.2026 | Wellen werden zu **Besuchen mit Anlass** über eine Nacht mit Uhrzeit; Gruppen mit Panik-Ansteckung und Anführerin |
 | 04.12.2026 | **First-Person-Modus** aus Sicht eines Besuchers ist Muss-Feature fürs fertige Spiel; Kamera-Schnittstelle schon angelegt |
+| 04.12.2026 | **Räume mit festem Typ** und zufälliger Einrichtung pro Nacht. Selbst gestalten erst später über Freischaltungen. Speisesaal wird Küche |
+| 04.12.2026 | **Spuk passt zum Raum:** ×1,25 im passenden, ×0,65 im fremden Raum (überall baubar). Neues Spukwesen Fliegendes Geschirr für die Küche |
+| 04.12.2026 | **Kein Mutbalken mehr:** sichtbare Angst über Körpersprache, Blase und Herzschlag; genaue Werte per Halten oder Zeigen |
 
 ---
 

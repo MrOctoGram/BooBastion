@@ -45,7 +45,7 @@ Ziel daraus: **spielbereit in unter 3 Sekunden über 4G**, unter 5 Sekunden übe
 1. **Dynamische Auflösung.** Hält ein Gerät 2 Sekunden lang keine 48 fps, senkt das Spiel die Pixeldichte stufenweise (2 → 1,5 → 1,25 → 1). Nach 10 Sekunden mit über 58 fps geht es wieder hoch. Spieler merken davon nur, dass es flüssig bleibt. Logik: `src/engine/quality.ts`, Tests: `tests/quality.test.ts`.
 2. **Schatten nur bei Änderung.** Wände und Spukwesen stehen still, die Schattenkarte wird nur nach Bauen oder Abbauen neu gezeichnet statt in jedem Bild.
 3. **Pause spart Akku.** In der Pause zeichnet das Spiel nur 10 Bilder pro Sekunde, im Hintergrund gar nicht.
-4. **Mutbalken erst nach dem ersten Treffer.** Weniger Sprites pro Besucher, weniger Zeichenaufrufe und ein ruhigeres Bild.
+4. **Kein Mutbalken.** Angst zeigt die Figur selbst; die Angst-Blase erscheint erst ab „nervös“. Weniger Sprites pro Besucher, weniger Zeichenaufrufe und ein ruhigeres Bild. Möbel aller Räume sind ein einziges Mesh (ein Zeichenaufruf), Tapete ein Mesh pro Raum.
 5. **Höchstens doppelte Pixeldichte**, Kantenglättung nur bei niedriger Pixeldichte (seit dem Fundament).
 
 ## Messen

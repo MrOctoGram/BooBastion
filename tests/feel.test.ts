@@ -66,7 +66,7 @@ describe('Game Feel', () => {
     expect(calls).toHaveLength(0);
     f.vibrationEnabled = true;
     f.update(1);
-    f.handle([{ kind: 'build', haunt: 1, slot: 0, hauntId: 'bells' }]);
+    f.handle([{ kind: 'build', haunt: 1, slot: 0, hauntId: 'bells', fits: true }]);
     expect(calls).toHaveLength(1);
   });
 

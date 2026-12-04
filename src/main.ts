@@ -9,6 +9,7 @@ import { ManorView } from './render/manorView';
 import { GameUi } from './ui/gameUi';
 import { setupHud } from './ui/hud';
 import { Tooltips } from './ui/tooltip';
+import { HOLD_MS, VisitorInfo } from './ui/visitorInfo';
 import { SettingsStore } from './settings';
 import { openSave } from './save/save';
 import { setupSaveUi } from './ui/saveUi';
@@ -65,7 +66,9 @@ if (!supportsWebGL()) {
 }
 
 function newGame(): Game {
-  const game = new Game(MISSIONS['herrenhaus-1']!);
+  // ?haus=123 zeigt immer dieselbe Einrichtung (zum Vergleichen und für Fehlerberichte)
+  const seed = params.has('haus') ? Number(params.get('haus')) : undefined;
+  const game = new Game(MISSIONS['herrenhaus-1']!, { seed });
   if (stressCount > 0) {
     // Leistungstest: viele Besucher, Haus kann nicht verlieren
     game.endless = true;
@@ -113,7 +116,19 @@ function start(container: HTMLElement): void {
   let stats = newStats(game);
   if (import.meta.env.DEV) {
     // Nur beim Entwickeln: Zugriff für automatische Bildschirmtests
-    Object.assign(window, { __boo: { game: () => game, setSpeed: (s: number) => (speed = s) } });
+    Object.assign(window, {
+      __boo: {
+        game: () => game,
+        setSpeed: (s: number) => (speed = s),
+        // Bildschirmposition eines Besuchers (für Bildschirmtests mit Zeigen/Halten)
+        screenOf: (id: number) => {
+          const v = game.visitors.find((x) => x.id === id);
+          return v
+            ? view.project(v.x, v.def.height * 0.5, v.z, activeView().camera, size.w, size.h)
+            : null;
+        },
+      },
+    });
   }
   let lastReport = '';
 
@@ -175,9 +190,53 @@ function start(container: HTMLElement): void {
       const ndcX = ((cx - rect.left) / rect.width) * 2 - 1;
       const ndcY = -((cy - rect.top) / rect.height) * 2 + 1;
       const cam = activeView();
+      // Nach langem Drücken auf einen Besucher kein Tippen auslösen
+      if (holdShown) {
+        holdShown = false;
+        return;
+      }
       if (cam.interactive) ui.handleTapOnSlot(view.pickSlot(ndcX, ndcY, cam.camera));
     },
   );
+
+  // Genaue Werte eines Besuchers: Maus zeigt darauf, auf dem Handy lange drücken
+  const visitorInfo = new VisitorInfo(i18n);
+  let inspected: number | null = null;
+  let holdShown = false;
+  let holdTimer = 0;
+  let holdStart = { x: 0, y: 0 };
+  const visitorAt = (cx: number, cy: number) => {
+    const rect = renderer.domElement.getBoundingClientRect();
+    const ndcX = ((cx - rect.left) / rect.width) * 2 - 1;
+    const ndcY = -((cy - rect.top) / rect.height) * 2 + 1;
+    return view.pickVisitor(ndcX, ndcY, activeView().camera);
+  };
+  const canvas = renderer.domElement;
+  canvas.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'mouse') {
+      inspected = e.buttons === 0 ? visitorAt(e.clientX, e.clientY) : null;
+    } else if (Math.hypot(e.clientX - holdStart.x, e.clientY - holdStart.y) > 10) {
+      clearTimeout(holdTimer);
+    }
+  });
+  canvas.addEventListener('pointerleave', () => (inspected = null));
+  canvas.addEventListener('pointerdown', (e) => {
+    holdShown = false;
+    if (e.pointerType === 'mouse') return;
+    holdStart = { x: e.clientX, y: e.clientY };
+    clearTimeout(holdTimer);
+    holdTimer = window.setTimeout(() => {
+      inspected = visitorAt(holdStart.x, holdStart.y);
+      holdShown = inspected !== null;
+    }, HOLD_MS);
+  });
+  const endHold = (e: PointerEvent) => {
+    if (e.pointerType === 'mouse') return;
+    clearTimeout(holdTimer);
+    inspected = null;
+  };
+  canvas.addEventListener('pointerup', endHold);
+  canvas.addEventListener('pointercancel', endHold);
 
   tutorialReset = () => {
     saveTutorial(EMPTY_MEMORY);
@@ -285,6 +344,21 @@ function start(container: HTMLElement): void {
         : null;
     });
     view.update(paused ? 0 : dt * speed * gameSpeed * feel.timeScale);
+    const iv = inspected === null ? undefined : game.visitors.find((x) => x.id === inspected);
+    if (iv && iv.state !== 'gone') {
+      const pos = view.project(
+        iv.x,
+        iv.def.height + 0.75,
+        iv.z,
+        activeView().camera,
+        size.w,
+        size.h,
+      );
+      const rect = renderer.domElement.getBoundingClientRect();
+      visitorInfo.show(iv, { x: pos.x + rect.left, y: pos.y + rect.top });
+    } else {
+      visitorInfo.hide();
+    }
     ui.update();
     if (wantsVisitorView) visitorCam.update(dt);
     // Bildschirmwackeln: Kamera kurz versetzen, nach dem Zeichnen zurück
