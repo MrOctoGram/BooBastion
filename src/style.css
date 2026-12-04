@@ -641,3 +641,146 @@ body {
     opacity: 1;
   }
 }
+
+/* ---------- Einführung ---------- */
+.coach {
+  --arrow-x: 50%;
+  position: fixed;
+  z-index: var(--z-tip);
+  max-width: min(300px, calc(100vw - 32px));
+  padding: var(--sp-2) var(--sp-3);
+  border: 2px solid var(--c-focus);
+  border-radius: var(--radius-md);
+  background: var(--c-surface-1);
+  box-shadow: var(--shadow-panel);
+  color: var(--c-ink);
+  font-size: var(--fs-sm);
+  line-height: 1.35;
+  pointer-events: none;
+  animation: coach-bob 1.6s ease-in-out infinite;
+}
+
+.coach[hidden] {
+  display: none;
+}
+
+.coach::after {
+  content: '';
+  position: absolute;
+  left: var(--arrow-x);
+  bottom: -9px;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border-right: 2px solid var(--c-focus);
+  border-bottom: 2px solid var(--c-focus);
+  background: var(--c-surface-1);
+  transform: rotate(45deg);
+}
+
+.coach.below::after {
+  top: -9px;
+  bottom: auto;
+  transform: rotate(225deg);
+}
+
+@keyframes coach-bob {
+  50% {
+    translate: 0 -4px;
+  }
+}
+
+.coach-target {
+  box-shadow:
+    0 0 0 3px var(--c-focus),
+    0 0 22px #f0c93caa !important;
+  animation: coach-glow 1.2s ease-in-out infinite;
+}
+
+@keyframes coach-glow {
+  50% {
+    box-shadow:
+      0 0 0 3px var(--c-focus),
+      0 0 4px #f0c93c55;
+  }
+}
+
+.tipcard {
+  position: fixed;
+  z-index: var(--z-toast);
+  top: calc(var(--gutter-t) + 48px);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  max-width: min(440px, calc(100vw - 32px));
+  min-height: var(--tap-min);
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--c-focus);
+  border-radius: var(--radius-md);
+  background: var(--c-surface-1);
+  box-shadow: var(--shadow-panel);
+  color: var(--c-ink);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-align: left;
+  translate: -50% 0;
+  cursor: pointer;
+}
+
+.tipcard[hidden] {
+  display: none;
+}
+
+.tipcard.show {
+  animation: tip-in var(--dur-slow) var(--ease-back);
+}
+
+.tipcard img {
+  width: 34px;
+  height: 46px;
+  object-fit: contain;
+  flex: none;
+}
+
+.tipcard strong,
+.tipcard small {
+  display: block;
+}
+
+.tipcard small {
+  color: var(--c-ink-muted);
+  font-size: var(--fs-xs);
+}
+
+@keyframes tip-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+.setting-pair {
+  display: inline-flex;
+  gap: var(--sp-2);
+}
+
+/* Besucher-Knopf: Punkt, wenn es Neues gibt */
+.has-news::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--c-focus);
+  box-shadow: 0 0 6px var(--c-focus);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coach,
+  .coach-target {
+    animation: none;
+  }
+}

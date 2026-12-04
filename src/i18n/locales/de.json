@@ -109,5 +109,20 @@
   "banner.bigScare": "Großer Schreck!",
   "settings.volMaster": "Lautstärke",
   "settings.volSfx": "Effekte",
-  "settings.volAmbience": "Atmosphäre"
+  "settings.volAmbience": "Atmosphäre",
+  "tut.slot": "Tippe auf diesen Platz, um hier zu spuken.",
+  "tut.card": "Kinder fürchten die Dunkelheit. Erlöschende Kerzen machen dunkel. Wähle sie.",
+  "tut.start": "Bereit? Starte die erste Welle. Du kannst vorher noch mehr aufstellen.",
+  "tut.badge": "Das Schild über dem Kopf zeigt, wovor jemand Angst hat.",
+  "tut.fear": "Große Zahl: doppelter Schreck! Nutze, wovor Besucher Angst haben.",
+  "tut.tough": "Kleine graue Zahl: abgebrüht. Diese Art wirkt bei ihm kaum.",
+  "tut.chain": "Schauerkette! Verschiedene Arten kurz hintereinander geben Bonus.",
+  "tut.habit": "Gewöhnung: Dieselbe Art hintereinander wirkt schwächer. Mische!",
+  "tut.lure": "Herz: Das gefällt ihr! Sie bleibt fasziniert stehen, statt zu fliehen.",
+  "tut.heart": "Jemand hat das Herz des Hauses erreicht. Bei 0 Hausfrieden ist die Nacht verloren.",
+  "tut.visitors": "Hier siehst du jederzeit, wer kommt und wovor wer Angst hat.",
+  "tut.newVisitor": "Neu: {visitor}",
+  "tut.gotIt": "Verstanden",
+  "settings.tips": "Hinweise",
+  "settings.resetTips": "Einführung neu"
 }

@@ -56,6 +56,7 @@ export class GameUi {
   private shownShivers = -1;
   private shownHealth = -1;
   private lastShivers = 0;
+  private hintAllowed = true;
 
   constructor(
     private game: Game,
@@ -203,9 +204,39 @@ export class GameUi {
     }
   }
 
+  /** true, solange ein Dialog offen ist (Pause, Besucherliste, Ende) */
+  get modalOpen(): boolean {
+    return this.paused || !$('briefing').hidden || !$('end').hidden;
+  }
+
+  get sheetOpen(): boolean {
+    return !$('sheet').hidden;
+  }
+
+  /** Neustart von außen (z. B. Einführung zurücksetzen) */
+  onRestartRequested(): void {
+    this.cb.onRestart();
+  }
+
+  /** Fußzeilen-Hinweis ausblenden, solange die Einführung führt */
+  setHintAllowed(allowed: boolean): void {
+    this.hintAllowed = allowed;
+    this.lastRender = '';
+  }
+
+  /** Besucher-Knopf markieren: Es gibt Neues in der Liste */
+  markVisitorNews(): void {
+    $('btn-visitors').classList.add('has-news');
+  }
+
+  showMissionBanner(): void {
+    this.banner(this.i18n.t('mission.title'));
+  }
+
   // ---------- Besucherliste ----------
 
   showBriefing(intro: boolean): void {
+    $('btn-visitors').classList.remove('has-news');
     this.renderBriefing();
     $('briefing-close').textContent = this.i18n.t(intro ? 'mission.go' : 'build.close');
     $('briefing').hidden = false;
@@ -502,6 +533,7 @@ export class GameUi {
       g.houseHealth,
       Math.floor(g.energy),
       this.speed,
+      this.hintAllowed,
       this.i18n.locale,
     ].join('|');
     if (key === this.lastRender) return;
@@ -525,7 +557,7 @@ export class GameUi {
     speed.innerHTML = `${iconSvg(this.speed === 1 ? 'play' : 'fast', 'currentColor', 18)} ×${this.speed} <kbd class="key">F</kbd>`;
     speed.setAttribute('aria-label', t('hud.speed', { speed: this.speed }));
     $('btn-pause').hidden = over;
-    $('hint').hidden = g.phase !== 'build';
+    $('hint').hidden = g.phase !== 'build' || !this.hintAllowed;
     if (this.selectedSlot !== null) this.refreshAffordable();
   }
 }

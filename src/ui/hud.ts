@@ -2,7 +2,12 @@ import { dictionaries, locales, type I18n } from '../i18n';
 import type { Settings, SettingsStore } from '../settings';
 
 /** Einstellungen im Pausenmenü: Sprache, Vollbild und Versionsanzeige. */
-export function setupHud(i18n: I18n, settings: SettingsStore, version: string): void {
+export function setupHud(
+  i18n: I18n,
+  settings: SettingsStore,
+  version: string,
+  onResetTips: () => void,
+): void {
   const langGroup = document.getElementById('set-lang')!;
   langGroup.innerHTML = locales
     .map(
@@ -20,7 +25,10 @@ export function setupHud(i18n: I18n, settings: SettingsStore, version: string): 
   const toggles: [keyof Settings, string][] = [
     ['shake', 'set-shake'],
     ['vibration', 'set-vibration'],
+    ['tips', 'set-tips'],
   ];
+  const reset = document.getElementById('set-resetTips')!;
+  reset.addEventListener('click', onResetTips);
   for (const [key, id] of toggles) {
     document.getElementById(id)!.addEventListener('click', () => {
       settings.set(key, !settings.get()[key]);
@@ -53,6 +61,7 @@ export function setupHud(i18n: I18n, settings: SettingsStore, version: string): 
     });
     langGroup.setAttribute('aria-label', i18n.t('settings.language'));
     setToggle(fsButton, !!document.fullscreenElement);
+    reset.textContent = i18n.t('settings.resetTips');
     const el = document.getElementById('version');
     if (el) el.textContent = i18n.t('hud.version', { version });
   };

@@ -16,9 +16,9 @@ Gilt für jeden Bildschirm und jedes Bedienelement in Boo Bastion. Ziel: ein Spi
 | Kein Feedback beim Drücken                                                    | Wirkt träge                                                 | Knöpfe und Karten sinken beim Drücken ein                  | erledigt      |
 | Systemschrift Georgia                                                         | sieht auf jedem Gerät anders aus                        | Eigene Schriften im Spiel (offline verfügbar)              | erledigt      |
 | Neustart ohne Rückfrage                                                       | Versehentlich alles verloren                            | Zweiter Tipp zur Bestätigung                               | erledigt      |
-| Besucherliste als Textwand vor dem Start                                      | Viele lesen sie nicht                                   | Einstieg durch Spielen (Schritt 4)                         | offen         |
+| Besucherliste als Textwand vor dem Start | Viele lesen sie nicht | Einstieg durch Spielen, siehe [einstieg.md](einstieg.md) | erledigt |
 | Kaum Rückmeldung bei Treffern, Bauen und Verlust                              | Spiel fühlt sich flach an                               | Game Feel, siehe [game-feel.md](game-feel.md)              | erledigt      |
-| Kein Ton                                                                      | Grusel fehlt                                            | Sound-Richtung (Schritt 3)                                 | offen         |
+| Kein Ton | Grusel fehlt | [Sound-Richtung](../sound/sound-richtung.md) | erledigt |
 | Farbe als einziges Unterscheidungsmerkmal an manchen Stellen                  | Für Farbenblinde schwer                                 | Barrierefreiheit (Schritt 5)                               | offen         |
 
 ## 2. Grundsätze

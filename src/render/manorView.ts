@@ -112,6 +112,8 @@ export class ManorView {
   /** abgebaute Spukwesen, die gerade verschwinden */
   private readonly dying: { view: Group; age: number }[] = [];
   private heartFlash = 0;
+  /** Hinweis-Ring der Einführung auf einem Bauplatz */
+  private readonly coachRing: Mesh;
 
   constructor(
     private readonly game: Game,
@@ -136,6 +138,34 @@ export class ManorView {
     this.rangeRing.position.y = 0.03;
     this.rangeRing.visible = false;
     this.scene.add(this.rangeRing);
+
+    this.coachRing = new Mesh(
+      new RingGeometry(0.55, 0.72, 48),
+      new MeshBasicMaterial({ color: 0xf0c93c, transparent: true, depthWrite: false }),
+    );
+    this.coachRing.rotation.x = -Math.PI / 2;
+    this.coachRing.position.y = 0.035;
+    this.coachRing.visible = false;
+    this.scene.add(this.coachRing);
+  }
+
+  /** Einführung: Bauplatz golden pulsieren lassen (null = aus). */
+  setCoachSlot(slot: number | null): void {
+    this.coachRing.visible = slot !== null;
+    if (slot === null) return;
+    const s = this.game.map.slots[slot]!;
+    this.coachRing.position.x = s.x;
+    this.coachRing.position.z = s.z;
+  }
+
+  /** Weltposition eines Bauplatzes bzw. Besuchers für Hinweise auf dem Bildschirm. */
+  anchorOf(target: { kind: 'slot'; slot: number } | { kind: 'visitor'; id: number }) {
+    if (target.kind === 'slot') {
+      const s = this.game.map.slots[target.slot]!;
+      return { x: s.x, y: 0.3, z: s.z };
+    }
+    const v = this.game.visitors.find((x) => x.id === target.id);
+    return v ? { x: v.x, y: v.def.height + 0.8, z: v.z } : null;
   }
 
   private mat(color: string | number): MeshToonMaterial {
@@ -636,6 +666,11 @@ export class ManorView {
       }
     }
 
+    if (this.coachRing.visible) {
+      const p = (this.time * 1.6) % 1;
+      this.coachRing.scale.setScalar(1 + p * 0.6);
+      (this.coachRing.material as MeshBasicMaterial).opacity = 1 - p;
+    }
     this.heartFlash = Math.max(0, this.heartFlash - dt * 2.5);
     this.heartLight.intensity = 4 + Math.sin(this.time * 2.2) * 1.2 + this.heartFlash * 14;
     for (const o of this.floating) o.position.y = 0.25 + Math.sin(this.time * 1.3) * 0.1;
