@@ -1298,3 +1298,90 @@ body {
     flex-basis: 100%;
   }
 }
+
+/* ---------- Sprechblasen der Besucher ---------- */
+#speech {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-floats);
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.say {
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate: -50% calc(-100% - 10px);
+  max-width: min(46vw, 220px);
+  padding: 5px 10px 6px;
+  font: italic 600 var(--fs-sm) / 1.2 var(--font-body);
+  color: #1b1410;
+  text-align: center;
+  background: #ece2cc;
+  border: 2px solid #120c09;
+  border-radius: 12px;
+  box-shadow: 0 2px 0 #000a;
+  animation: say-pop 0.22s var(--ease-back);
+  transition: opacity 0.3s;
+}
+
+/* Spitze der Blase zeigt auf den Kopf */
+.say::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  width: 12px;
+  height: 12px;
+  translate: -50% 0;
+  rotate: 45deg;
+  background: inherit;
+  border-right: 2px solid #120c09;
+  border-bottom: 2px solid #120c09;
+}
+
+/* Erschrocken: gezackt wirkende, kräftige Schrift */
+.say-yelp,
+.say-panic {
+  font-style: normal;
+  font-weight: 800;
+  background: #f3e6d2;
+  border-color: #3a0d12;
+  animation:
+    say-pop 0.22s var(--ease-back),
+    say-shake 0.32s linear 0.05s 2;
+}
+
+.say-awe {
+  background: #f4e2ea;
+}
+
+.say-shrug {
+  color: #4a423a;
+  background: #d9d2c4;
+}
+
+.say.leaving {
+  opacity: 0;
+}
+
+@keyframes say-pop {
+  from {
+    scale: 0.4;
+    opacity: 0;
+  }
+}
+
+@keyframes say-shake {
+  25% {
+    rotate: -3deg;
+  }
+  75% {
+    rotate: 3deg;
+  }
+}
+
+:root[data-motion='reduced'] .say {
+  animation: none;
+}

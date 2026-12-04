@@ -98,7 +98,14 @@ export type GameEvent =
       habituated: boolean;
     }
   | { kind: 'lure'; visitor: number; haunt: number; type: ScareType }
-  | { kind: 'fire'; haunt: number; targets: number[] }
+  | {
+      kind: 'fire';
+      haunt: number;
+      hauntId: string;
+      type: ScareType;
+      slot: number;
+      targets: number[];
+    }
   | { kind: 'build'; haunt: number; slot: number; hauntId: string; fits: boolean }
   | { kind: 'sell'; slot: number; hauntId: string; value: number }
   | { kind: 'flee'; visitor: number; reward: number; chain: number; panic?: boolean }
@@ -390,7 +397,14 @@ export class Game {
         targets = [candidates[0]!];
       }
       h.readyAt = this.time + h.def.cooldown;
-      this.events.push({ kind: 'fire', haunt: h.id, targets: targets.map((t) => t.id) });
+      this.events.push({
+        kind: 'fire',
+        haunt: h.id,
+        hauntId: h.def.id,
+        type: h.def.type,
+        slot: h.slot,
+        targets: targets.map((t) => t.id),
+      });
       for (const v of targets) this.scare(v, h);
     }
   }
