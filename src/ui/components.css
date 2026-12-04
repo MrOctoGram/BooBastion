@@ -407,3 +407,59 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* ---------- Schieberegler ---------- */
+.slider {
+  --fill: 50%;
+  width: min(180px, 45vw);
+  height: var(--tap-min);
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  touch-action: pan-y;
+}
+
+.slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(
+    to right,
+    var(--c-accent-hi) var(--fill),
+    var(--c-line-soft) var(--fill)
+  );
+}
+
+.slider::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(
+    to right,
+    var(--c-accent-hi) var(--fill),
+    var(--c-line-soft) var(--fill)
+  );
+}
+
+.slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -8px;
+  border: 2px solid var(--c-ink);
+  border-radius: 50%;
+  background: var(--c-accent);
+}
+
+.slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--c-ink);
+  border-radius: 50%;
+  background: var(--c-accent);
+}
+
+.slider:focus-visible {
+  outline: 2px solid var(--c-focus);
+  outline-offset: 2px;
+}

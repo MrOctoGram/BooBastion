@@ -26,6 +26,11 @@ export function setupHud(i18n: I18n, settings: SettingsStore, version: string): 
       settings.set(key, !settings.get()[key]);
     });
   }
+  const sliders: (keyof Settings)[] = ['volMaster', 'volSfx', 'volAmbience'];
+  for (const key of sliders) {
+    const input = document.getElementById(`set-${key}`) as HTMLInputElement;
+    input.addEventListener('input', () => settings.set(key, Number(input.value) / 100));
+  }
   // Vibration gibt es z. B. auf dem iPhone nicht: dann Zeile ausblenden
   document.getElementById('row-vibration')!.hidden = !('vibrate' in navigator);
 
@@ -35,6 +40,13 @@ export function setupHud(i18n: I18n, settings: SettingsStore, version: string): 
     el.textContent = i18n.t(on ? 'settings.on' : 'settings.off');
   };
   const render = () => {
+    for (const key of sliders) {
+      const input = document.getElementById(`set-${key}`) as HTMLInputElement;
+      const pct = Math.round((settings.get()[key] as number) * 100);
+      input.value = String(pct);
+      input.style.setProperty('--fill', `${pct}%`);
+      input.setAttribute('aria-valuetext', `${pct} %`);
+    }
     for (const [key, id] of toggles) setToggle(document.getElementById(id)!, !!settings.get()[key]);
     langGroup.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
       b.setAttribute('aria-pressed', String(b.dataset.locale === i18n.locale));

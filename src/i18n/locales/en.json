@@ -106,5 +106,8 @@
   "settings.vibration": "Vibration",
   "banner.wave": "Wave {wave}",
   "banner.lastWave": "Final wave",
-  "banner.bigScare": "Big scare!"
+  "banner.bigScare": "Big scare!",
+  "settings.volMaster": "Volume",
+  "settings.volSfx": "Effects",
+  "settings.volAmbience": "Atmosphere"
 }
