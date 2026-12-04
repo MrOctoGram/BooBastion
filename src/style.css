@@ -1134,3 +1134,167 @@ body {
   background: var(--c-focus);
   box-shadow: 0 0 6px var(--c-focus);
 }
+
+/* ---------- Feedback-Formular ---------- */
+.feedback-panel {
+  width: min(480px, 100%);
+}
+
+.feedback-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+}
+
+.feedback-head h2 {
+  flex: 1;
+}
+
+.feedback-form {
+  display: grid;
+  gap: var(--sp-3);
+  margin: var(--sp-3) 0;
+}
+
+.fb-rate {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.fb-rate legend,
+.fb-text > span {
+  display: block;
+  margin-bottom: var(--sp-1);
+  font-size: var(--fs-md);
+  color: var(--c-ink);
+}
+
+.fb-stars {
+  display: flex;
+  gap: var(--sp-1);
+}
+
+.fb-star {
+  flex: 1;
+  min-height: 44px;
+  border: 1px solid var(--c-line-soft);
+  border-radius: var(--radius-md);
+  background: var(--c-surface-2);
+  color: var(--c-ink-faint);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    color var(--dur-fast),
+    background var(--dur-fast);
+}
+
+.fb-star:hover {
+  background: var(--c-surface-3);
+}
+
+.fb-star.on {
+  color: var(--c-brass-hi);
+  border-color: var(--c-line);
+}
+
+.fb-star:focus-visible {
+  outline: 2px solid var(--c-focus);
+  outline-offset: 1px;
+}
+
+.fb-ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 2px;
+  font-size: var(--fs-xs);
+  color: var(--c-ink-faint);
+}
+
+.fb-text {
+  display: block;
+}
+
+.fb-text textarea,
+.fb-text input {
+  width: 100%;
+  padding: var(--sp-2);
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius-md);
+  background: var(--c-bg);
+  color: var(--c-ink);
+  font: var(--fs-md) / 1.35 var(--font-body);
+  resize: vertical;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.fb-text textarea:focus,
+.fb-text input:focus {
+  outline: 2px solid var(--c-focus);
+  outline-offset: 0;
+}
+
+.fb-name > span {
+  font-size: var(--fs-sm);
+  color: var(--c-ink-muted);
+}
+
+.feedback-actions {
+  position: sticky;
+  bottom: 0;
+  padding-top: var(--sp-2);
+  background: var(--c-surface-1);
+  box-shadow: 0 -8px 16px var(--c-surface-1);
+}
+
+.feedback-more {
+  display: flex;
+  justify-content: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-1);
+}
+
+.feedback-actions .report-status {
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+
+/* Handy quer: wenig Höhe, also Bewertungen nebeneinander */
+@media (max-height: 500px) {
+  .feedback-panel {
+    width: min(760px, 100%);
+  }
+  .feedback-form {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--sp-2) var(--sp-4);
+  }
+  .feedback-form .fb-text {
+    grid-column: 1 / -1;
+  }
+  .fb-star {
+    min-height: 36px;
+    font-size: 18px;
+  }
+  .feedback-panel > p {
+    margin: 0;
+  }
+  .feedback-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-2);
+  }
+  .feedback-actions > .btn-block {
+    flex: 1;
+    width: auto;
+  }
+  .feedback-more {
+    margin: 0;
+  }
+  .feedback-actions .report-status,
+  .feedback-actions .report-text {
+    flex-basis: 100%;
+  }
+}

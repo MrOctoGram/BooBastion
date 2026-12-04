@@ -4,7 +4,7 @@ import type { SaveStore } from '../save/save';
 
 /**
  * Testbericht am Rundenende: lesbarer Text plus kompakte Code-Zeile.
- * Teilen über das Teilen-Menü des Handys (z. B. WhatsApp), sonst in die Zwischenablage.
+ * Wird unten an das Feedback vom Rundenende gehängt (feedbackText.ts).
  */
 
 const HISTORY_MAX = 30;
@@ -20,6 +20,7 @@ export function rememberRound(report: RoundReport, save: SaveStore): number {
   return count;
 }
 
+/** Spielzahlen der Runde als Text (ohne Fragen, die stehen im Feedback-Formular). */
 export function reportText(r: RoundReport, i18n: I18n, round: number): string {
   const t = i18n.t.bind(i18n);
   const breaks = new Map<string, number>();
@@ -27,7 +28,6 @@ export function reportText(r: RoundReport, i18n: I18n, round: number): string {
     for (const [k, v] of Object.entries(w.breakthroughs)) breaks.set(k, (breaks.get(k) ?? 0) + v);
   const list = [...breaks].map(([k, v]) => `${v}× ${t(`visitor.${k}` as MessageKey)}`).join(', ');
   return [
-    t('report.heading'),
     t('report.result', {
       result:
         r.result === 'won' ? t('report.resultWon', { stars: r.stars }) : t('report.resultLost'),
@@ -42,14 +42,6 @@ export function reportText(r: RoundReport, i18n: I18n, round: number): string {
       round,
     }),
     t('report.breakthroughs', { list: list || t('report.none') }),
-    '',
-    t('report.questions'),
-    t('report.q1'),
-    t('report.q2'),
-    t('report.q3'),
-    t('report.q4'),
-    t('report.q5'),
-    '',
     t('report.code'),
     compactLine(r),
   ].join('\n');
