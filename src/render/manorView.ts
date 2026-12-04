@@ -68,6 +68,7 @@ interface VisitorView {
   figure: Sprite;
   material: SpriteMaterial;
   barFg: Sprite;
+  badge: Sprite;
   barWidth: number;
   facingRight: boolean;
   phase: number;
@@ -429,6 +430,7 @@ export class ManorView {
       figure,
       material,
       barFg,
+      badge,
       barWidth,
       facingRight: true,
       phase: (v.id * 0.37) % (Math.PI * 2),
@@ -719,9 +721,12 @@ export class ManorView {
     const share = Math.max(0, v.courage / def.courage);
     view.barFg.scale.x = Math.max(0.0001, view.barWidth * share);
     view.barFg.material.color.set(share > 0.5 ? 0xe8e2d6 : share > 0.25 ? 0xf0c93c : 0xff3b4a);
-    // Balken und Schild ausblenden, wenn die Person flieht
+    // Schild ausblenden, wenn die Person flieht; Mutbalken erst nach dem ersten Treffer.
+    // Weniger Sprites = weniger Zeichenaufrufe (Leistungsbudget) und ein ruhigeres Bild.
+    const showBar = v.state !== 'fleeing' && share < 1;
     for (const child of view.root.children)
-      if (child !== view.figure) child.visible = v.state !== 'fleeing';
+      if (child !== view.figure)
+        child.visible = child === view.badge ? v.state !== 'fleeing' : showBar;
   }
 
   /** Welche Bauplatz-Nummer liegt unter dem Bildschirmpunkt? */

@@ -48,7 +48,8 @@ Regeln für Bedienung, Design-Tokens und UI-Bausteine: [`docs/ux/leitfaden.md`](
 - **Testkreis:** Am Ende jeder Runde gibt es einen Testbericht zum Teilen. Ablauf, Fragen und die Bedeutung der Code-Zeile stehen in [`docs/playtest/feedbackbogen.md`](docs/playtest/feedbackbogen.md).
 
 - `?stress=100` an die Adresse hängen: Leistungstest mit 100 Besuchern und Bildrate.
-- `?fps` zeigt die Bildrate im normalen Spiel.
+- `?perf` zeigt Bildrate, Bildzeit, Zeichenaufrufe und Qualitätsstufe. Grenzen und Messmethode: [`docs/technik/leistungsbudget.md`](docs/technik/leistungsbudget.md).
+- `npm run budget` prüft nach dem Build die Dateigrößen (läuft auch in CI).
 - `tests/balance.test.ts` spielt die Mission ohne Bildschirm mit verschiedenen Strategien durch (ohne Spuk verloren, gemischter Spuk gewinnt).
 
 ## Technik-Entscheidungen

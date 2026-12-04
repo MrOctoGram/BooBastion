@@ -35,7 +35,7 @@ Notizen reichen in Stichworten.
 Beispiel:
 
 ```
-v0.2.0+abc1234 | herrenhaus-1 | lost | W5/8 | HP0/20 | t6:12 | bau1:40 | erst23s | x2:35% | kette3/41 | verk1 | spuk:bells2+portrait1 | durch:W4:handyman1 W5:handyman2+agent1 | touch 844x390@3
+v0.2.0+abc1234 | herrenhaus-1 | lost | W5/8 | HP0/20 | t6:12 | bau1:40 | erst23s | x2:35% | kette3/41 | verk1 | spuk:bells2+portrait1 | durch:W4:handyman1 W5:handyman2+agent1 | fps58/41 q0 lade1.8s | touch 844x390@3
 ```
 
 | Teil              | Bedeutung                                                         | Worauf achten                                         |
@@ -52,6 +52,7 @@ v0.2.0+abc1234 | herrenhaus-1 | lost | W5/8 | HP0/20 | t6:12 | bau1:40 | erst23s
 | `verk1`           | wie oft abgebaut wurde                                            | Häufig: Spieler korrigieren Fehlentscheidungen        |
 | `spuk:…`          | aufgestellte Spukwesen nach Art                                   | Immer nur eine Art: Mischen wird nicht belohnt        |
 | `durch:…`         | wer in welcher Welle durchgebrochen ist                           | Immer derselbe Typ: Gegenmittel unklar oder zu schwach |
+| `fps58/41 q0 lade1.8s` | Bildrate in den Wellen / schlechteste Sekunde, Qualitätsstufe (0 = voll), Ladezeit | fps unter 45 oder q über 0: Gerät kommt nicht mit, siehe `docs/technik/leistungsbudget.md` |
 | `touch 844x390@3` | Gerät: Touch oder Maus, Bildschirmgröße, Pixeldichte              | Probleme nur auf kleinen Handys?                      |
 
 Das Spiel merkt sich auf jedem Gerät die letzten 30 Code-Zeilen und zählt die Runden. „Runde 2 auf diesem Gerät“ im Bericht heißt also: Die Person hat freiwillig nochmal gespielt. Das ist das Gate für Phase 3.

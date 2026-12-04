@@ -1,0 +1,20 @@
+{
+  "_hinweis": "Größen in KB nach gzip. Erklärt in docs/technik/leistungsbudget.md. Nur bewusst erhöhen und im Entscheidungslog vermerken.",
+  "gruppen": [
+    { "name": "Spielcode (JS)", "muster": "^assets/index-.*\\.js$", "maxKB": 60 },
+    { "name": "Three.js", "muster": "^assets/three-.*\\.js$", "maxKB": 150 },
+    { "name": "Stile (CSS)", "muster": "^assets/.*\\.css$", "maxKB": 15 },
+    { "name": "Schriften", "muster": "\\.woff2$", "maxKB": 120 },
+    { "name": "Figuren", "muster": "^assets/figuren/", "maxKB": 400 },
+    { "name": "Startseite (HTML)", "muster": "^index\\.html$", "maxKB": 5 }
+  ],
+  "einzeldatei": { "muster": "^assets/figuren/", "maxKB": 120 },
+  "gesamtStartKB": 900,
+  "ausserhalbDesStarts": [
+    "^prototyp/",
+    "^icons/",
+    "^sw\\.js$",
+    "^manifest\\.webmanifest$",
+    "^icon\\.svg$"
+  ]
+}
