@@ -47,12 +47,12 @@ describe('Schrecken', () => {
     const { game, v, haunt } = setup('agent'); // creepy ×2, loud ×½
     const portrait = haunt('portrait', 0);
     game.scare(v, portrait);
-    expect(v.def.courage - v.courage).toBeCloseTo(portrait.def.damage * 2);
+    expect(v.def.courage - v.courage).toBeCloseTo(portrait.def.damage * portrait.power * 2);
 
     const s2 = setup('agent');
     const bells = s2.haunt('bells', 0);
     s2.game.scare(s2.v, bells);
-    expect(s2.v.def.courage - s2.v.courage).toBeCloseTo(bells.def.damage * 0.5);
+    expect(s2.v.def.courage - s2.v.courage).toBeCloseTo(bells.def.damage * bells.power * 0.5);
   });
 
   it('Gewöhnung: derselbe Schrecken wirkt jedes Mal 15 % schwächer, höchstens 45 %', () => {
@@ -64,7 +64,7 @@ describe('Schrecken', () => {
       game.scare(v, h);
       hits.push(before - v.courage);
     }
-    const base = h.def.damage;
+    const base = h.def.damage * h.power;
     expect(hits[0]).toBeCloseTo(base);
     expect(hits[1]).toBeCloseTo(base * 0.85);
     expect(hits[3]).toBeCloseTo(base * (1 - RULES.habituationMax));
@@ -78,7 +78,7 @@ describe('Schrecken', () => {
     game.time += RULES.habituationReset + 0.1;
     const before = v.courage;
     game.scare(v, h);
-    expect(before - v.courage).toBeCloseTo(h.def.damage);
+    expect(before - v.courage).toBeCloseTo(h.def.damage * h.power);
   });
 
   it('Schauerkette: zwei verschiedene Arten in 3 s geben ×1,5 und Spukenergie', () => {
@@ -88,7 +88,7 @@ describe('Schrecken', () => {
     game.scare(v, portrait);
     const before = v.courage;
     game.scare(v, armor);
-    expect(before - v.courage).toBeCloseTo(armor.def.damage * 2 * 1.5); // Schock ×2, Kette ×1,5
+    expect(before - v.courage).toBeCloseTo(armor.def.damage * armor.power * 2 * 1.5); // Schock ×2, Kette ×1,5
     expect(game.energy).toBeGreaterThan(0);
   });
 
@@ -99,7 +99,7 @@ describe('Schrecken', () => {
     const armor = haunt('armor', 1);
     const before = v.courage;
     game.scare(v, armor);
-    expect(before - v.courage).toBeCloseTo(armor.def.damage * 2);
+    expect(before - v.courage).toBeCloseTo(armor.def.damage * armor.power * 2);
   });
 
   it('Köder: immun, aber beim ersten Kontakt 3 s fasziniert', () => {
@@ -133,6 +133,36 @@ describe('Schrecken', () => {
     const d0 = v.dist;
     game.step(1 / 2);
     expect(v.dist - d0).toBeCloseTo(v.def.speed * 0.5 * (1 - 0.35), 1);
+  });
+});
+
+describe('Spuk passt zum Raum', () => {
+  it('jedes Spukwesen passt in mindestens einen Raum, jeder Raum hat mindestens zwei passende', () => {
+    const kinds = MAPS.herrenhaus!.rooms.map((r) => r.kind);
+    for (const h of HAUNTS) expect(h.rooms.some((r) => kinds.includes(r))).toBe(true);
+    for (const k of kinds)
+      expect(HAUNTS.filter((h) => h.rooms.includes(k)).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('im passenden Raum stärker, im fremden schwächer', () => {
+    const game = new Game(MISSIONS['herrenhaus-1']!);
+    game.shivers = 10_000;
+    const kitchen = game.map.slots.findIndex((_, i) => game.roomOf(i)?.kind === 'kitchen');
+    const salon = game.map.slots.findIndex((_, i) => game.roomOf(i)?.kind === 'salon');
+    const home = game.build(kitchen, 'crockery')!;
+    const away = game.build(salon, 'crockery')!;
+    expect(home.fits).toBe(true);
+    expect(away.fits).toBe(false);
+    game.spawnBurst('handyman', 2);
+    for (let t = 0; t < 0.2; t += DT) game.step(DT);
+    const [a, b] = game.visitors;
+    // Spukwesen sollen hier nicht von selbst auslösen
+    home.readyAt = away.readyAt = 1e9;
+    game.scare(a!, home);
+    game.scare(b!, away);
+    const dmg = (v: typeof a) => v!.def.courage - v!.courage;
+    expect(dmg(a)).toBeCloseTo(home.def.damage * 2 * RULES.roomFit);
+    expect(dmg(b)).toBeCloseTo(home.def.damage * 2 * RULES.roomMisfit);
   });
 });
 
@@ -241,7 +271,7 @@ describe('Besuchsgruppen', () => {
     run(game, 2);
     const [first, second, third] = game.visitors;
     first!.courage = 0.1;
-    game.scare(first!, { id: 99, def: HAUNTS[0]!, slot: 0, readyAt: 0 });
+    game.scare(first!, { id: 99, def: HAUNTS[0]!, slot: 0, readyAt: 0, fits: true, power: 1 });
     expect(first!.state).toBe('fleeing');
     const share = 1 - 0.35;
     expect(second!.courage).toBeCloseTo(second!.def.courage * share);
@@ -255,7 +285,7 @@ describe('Besuchsgruppen', () => {
     const [first, second] = game.visitors;
     second!.courage = 3;
     first!.courage = 0.1;
-    game.scare(first!, { id: 99, def: HAUNTS[0]!, slot: 0, readyAt: 0 });
+    game.scare(first!, { id: 99, def: HAUNTS[0]!, slot: 0, readyAt: 0, fits: true, power: 1 });
     expect(second!.state).toBe('fleeing');
     const flees = game.drainEvents().filter((e) => e.kind === 'flee');
     expect(flees.map((e) => e.kind === 'flee' && e.panic)).toEqual([false, true]);
@@ -269,7 +299,7 @@ describe('Besuchsgruppen', () => {
     run(game, 3);
     const [agent, couple] = game.visitors;
     agent!.courage = 0.1;
-    game.scare(agent!, { id: 99, def: HAUNTS[0]!, slot: 0, readyAt: 0 });
+    game.scare(agent!, { id: 99, def: HAUNTS[0]!, slot: 0, readyAt: 0, fits: true, power: 1 });
     const before = couple!.dist;
     run(game, 1);
     expect(couple!.dist - before).toBeCloseTo(couple!.def.speed * (1 - 0.45), 1);

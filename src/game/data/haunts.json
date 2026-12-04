@@ -6,7 +6,8 @@
     "damage": 4,
     "cooldown": 0.9,
     "range": 3.2,
-    "area": true
+    "area": true,
+    "rooms": ["hall", "kitchen"]
   },
   {
     "id": "organ",
@@ -15,7 +16,8 @@
     "damage": 9,
     "cooldown": 1.8,
     "range": 4.5,
-    "area": true
+    "area": true,
+    "rooms": ["salon"]
   },
   {
     "id": "candles",
@@ -26,7 +28,8 @@
     "range": 3,
     "area": true,
     "slow": 0.35,
-    "slowDuration": 1.5
+    "slowDuration": 1.5,
+    "rooms": ["library", "salon", "kitchen"]
   },
   {
     "id": "portrait",
@@ -35,7 +38,8 @@
     "damage": 13,
     "cooldown": 1.4,
     "range": 5,
-    "area": false
+    "area": false,
+    "rooms": ["gallery", "library", "hall"]
   },
   {
     "id": "chandelier",
@@ -44,7 +48,8 @@
     "damage": 48,
     "cooldown": 4.5,
     "range": 2.6,
-    "area": false
+    "area": false,
+    "rooms": ["hall", "salon"]
   },
   {
     "id": "armor",
@@ -53,6 +58,17 @@
     "damage": 16,
     "cooldown": 2.4,
     "range": 2,
-    "area": true
+    "area": true,
+    "rooms": ["gallery", "hall"]
+  },
+  {
+    "id": "crockery",
+    "type": "shock",
+    "cost": 65,
+    "damage": 20,
+    "cooldown": 2.2,
+    "range": 3,
+    "area": false,
+    "rooms": ["kitchen"]
   }
 ]

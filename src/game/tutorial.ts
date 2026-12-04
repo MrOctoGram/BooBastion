@@ -1,5 +1,5 @@
 import { hauntById } from './content';
-import type { Game, GameEvent } from './simulation';
+import { RULES, type Game, type GameEvent } from './simulation';
 
 /**
  * Einstieg ohne Textwand: Die erste Nacht bringt das Spiel durch Spielen bei.
@@ -62,7 +62,7 @@ export class Tutorial {
     this.seen = new Set(memory.seen);
     const first = game.mission.waves[0]?.visits[0]?.members[0]?.visitor;
     if (first) this.seen.add(`visitor:${first}`); // den ersten Typ stellt die Führung vor
-    this.recommendedSlot = recommendSlot(game, hauntById(FIRST_HAUNT).range);
+    this.recommendedSlot = recommendSlot(game, FIRST_HAUNT);
   }
 
   get active(): boolean {
@@ -163,8 +163,12 @@ export class Tutorial {
   }
 }
 
-/** Platz, an dem ein Spuk mit dieser Reichweite möglichst viel vom Laufweg abdeckt. */
-export function recommendSlot(game: Game, range: number): number {
+/**
+ * Freier Platz, an dem dieses Spukwesen am meisten bewirkt: viel vom Laufweg in Reichweite,
+ * und am liebsten in einem Raum, zu dem es passt.
+ */
+export function recommendSlot(game: Game, hauntId: string): number {
+  const { range } = hauntById(hauntId);
   let best = 0;
   let bestCoverage = -1;
   game.map.slots.forEach((s, i) => {
@@ -174,6 +178,7 @@ export function recommendSlot(game: Game, range: number): number {
       const p = game.path.at(d);
       if ((p.x - s.x) ** 2 + (p.z - s.z) ** 2 <= range * range) coverage++;
     }
+    coverage *= game.fits(i, hauntId) ? RULES.roomFit : RULES.roomMisfit;
     if (coverage > bestCoverage) {
       bestCoverage = coverage;
       best = i;

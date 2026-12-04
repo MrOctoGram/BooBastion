@@ -172,5 +172,9 @@
   "mission.fears": "Who fears what",
   "banner.panic": "Panic!",
   "end.flawless": "The mirror is flawless.",
-  "tut.panic": "Panic spreads: when someone flees, the rest of their group loses courage."
+  "tut.panic": "Panic spreads: when someone flees, the rest of their group loses courage.",
+  "build.titleIn": "{room}: place a haunting",
+  "build.fits": "fits, +{pct}%",
+  "build.misfit": "out of place, −{pct}%",
+  "haunt.crockery": "Flying crockery"
 }

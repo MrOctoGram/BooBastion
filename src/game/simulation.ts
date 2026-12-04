@@ -1,5 +1,6 @@
 import { hauntById, MAPS, occasionById, visitorById } from './content';
 import { Path } from './path';
+import { roomAt } from './rooms';
 import {
   SCARE_TYPES,
   type HauntDef,
@@ -7,6 +8,7 @@ import {
   type MissionDef,
   type OccasionDef,
   type Reaction,
+  type RoomDef,
   type ScareType,
   type VisitDef,
   type VisitorDef,
@@ -33,6 +35,9 @@ export const RULES = {
   refund: 0.7,
   /** Panik steckt nur Gruppenmitglieder in diesem Umkreis (Felder) an */
   panicRadius: 4,
+  /** Spukwesen im passenden Raum wirken stärker, in einem fremden Raum schwächer */
+  roomFit: 1.25,
+  roomMisfit: 0.65,
 } as const;
 
 export type Phase = 'build' | 'wave' | 'won' | 'lost';
@@ -75,6 +80,10 @@ export interface Haunt {
   def: HauntDef;
   slot: number;
   readyAt: number;
+  /** steht in einem passenden Raum (siehe `HauntDef.rooms`) */
+  fits: boolean;
+  /** Wirkungsfaktor durch den Raum: RULES.roomFit oder RULES.roomMisfit */
+  power: number;
 }
 
 export type GameEvent =
@@ -90,7 +99,7 @@ export type GameEvent =
     }
   | { kind: 'lure'; visitor: number; haunt: number; type: ScareType }
   | { kind: 'fire'; haunt: number; targets: number[] }
-  | { kind: 'build'; haunt: number; slot: number; hauntId: string }
+  | { kind: 'build'; haunt: number; slot: number; hauntId: string; fits: boolean }
   | { kind: 'sell'; slot: number; hauntId: string; value: number }
   | { kind: 'flee'; visitor: number; reward: number; chain: number; panic?: boolean }
   | { kind: 'panic'; visitor: number; party: number; amount: number }
@@ -165,10 +174,30 @@ export class Game {
     if (!this.canBuild(slot, hauntId)) return null;
     const def = hauntById(hauntId);
     this.shivers -= def.cost;
-    const haunt: Haunt = { id: this.nextId++, def, slot, readyAt: this.time };
+    const fits = this.fits(slot, hauntId);
+    const haunt: Haunt = {
+      id: this.nextId++,
+      def,
+      slot,
+      readyAt: this.time,
+      fits,
+      power: fits ? RULES.roomFit : RULES.roomMisfit,
+    };
     this.haunts[slot] = haunt;
-    this.events.push({ kind: 'build', haunt: haunt.id, slot, hauntId });
+    this.events.push({ kind: 'build', haunt: haunt.id, slot, hauntId, fits });
     return haunt;
+  }
+
+  /** Raum, in dem ein Bauplatz liegt. */
+  roomOf(slot: number): RoomDef | undefined {
+    const s = this.map.slots[slot];
+    return s ? roomAt(this.map, s.x, s.z) : undefined;
+  }
+
+  /** Passt dieses Spukwesen in den Raum des Bauplatzes? */
+  fits(slot: number, hauntId: string): boolean {
+    const room = this.roomOf(slot);
+    return room !== undefined && hauntById(hauntId).rooms.includes(room.kind);
   }
 
   sellValue(slot: number): number {
@@ -399,7 +428,7 @@ export class Game {
       this.energy = Math.min(RULES.maxEnergy, this.energy + RULES.chainEnergy * (chain - 1));
     }
 
-    const amount = h.def.damage * reaction * (1 - habituation) * chainMult;
+    const amount = h.def.damage * h.power * reaction * (1 - habituation) * chainMult;
     v.courage -= amount;
     if (h.def.slow && h.def.slowDuration) {
       v.slowFactor = 1 - h.def.slow;

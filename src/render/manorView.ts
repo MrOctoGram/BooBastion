@@ -503,6 +503,19 @@ export class ManorView {
         add(new Mesh(new CylinderGeometry(0.14, 0.16, 0.3, 8), this.mat(0x8a8a92)), 0, 1.2, 0);
         add(new Mesh(new BoxGeometry(0.05, 1.3, 0.05), accent), 0.3, 0.75, 0);
         break;
+      case 'crockery': {
+        // Tellerbord, dessen Geschirr in der Luft schwebt
+        add(new Mesh(new BoxGeometry(0.8, 0.9, 0.3), dark), 0, 0.45, -0.1);
+        add(new Mesh(new BoxGeometry(0.8, 0.05, 0.3), brass), 0, 0.92, -0.1);
+        const plate = this.mat(0xd8d2c0);
+        for (let i = 0; i < 4; i++) {
+          const p = new Mesh(new CylinderGeometry(0.13, 0.13, 0.025, 14), i % 2 ? accent : plate);
+          p.rotation.set(0.6 + i * 0.5, i * 0.9, 0.3 * i);
+          add(p, -0.3 + i * 0.2, 1.15 + (i % 2) * 0.25, 0.1);
+        }
+        add(new Mesh(new CylinderGeometry(0.07, 0.05, 0.12, 10), plate), 0.15, 1.6, 0.05);
+        break;
+      }
     }
     // Symbol der Schreckensart über dem Spukwesen
     const icon = new Sprite(
@@ -515,6 +528,9 @@ export class ManorView {
           drawIcon(c, h.def.type, 12, 12, 40, color);
         }),
         depthTest: false,
+        // im fremden Raum wirkt der Spuk schwächer: Symbol blasser
+        opacity: h.fits ? 1 : 0.55,
+        transparent: true,
       }),
     );
     icon.scale.set(0.4, 0.4, 1);

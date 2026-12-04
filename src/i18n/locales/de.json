@@ -172,5 +172,9 @@
   "mission.fears": "Wer fürchtet was",
   "banner.panic": "Panik!",
   "end.flawless": "Der Spiegel ist unversehrt.",
-  "tut.panic": "Panik steckt an: Flieht jemand, verlieren die anderen seiner Gruppe Mut."
+  "tut.panic": "Panik steckt an: Flieht jemand, verlieren die anderen seiner Gruppe Mut.",
+  "build.titleIn": "{room}: Spuk aufstellen",
+  "build.fits": "passt, +{pct} %",
+  "build.misfit": "fremd, −{pct} %",
+  "haunt.crockery": "Fliegendes Geschirr"
 }
