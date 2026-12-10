@@ -305,7 +305,7 @@ Man kann jederzeit in einen Besucher schlüpfen und das Haus mit seinen Augen se
 | Phase | Werkzeug | Kosten | Qualität |
 |---|---|---|---|
 | Jetzt (unterwegs) | Pollinations (Modell sana) + rembg-Freistellung + Komposition in Three.js | kostenlos | ausreichend für Proben, Stil schwankt, ~970 px, Wasserzeichen |
-| Später (zuhause) | SDXL lokal mit ComfyUI oder Forge auf Toms RTX 2080 Ti (11 GB), dazu ein eigener Stil-LoRA aus 20–30 ausgewählten Bildern | kostenlos | deutlich besser und einheitlich |
+| Seit 2026-12-10 (zuhause) | SDXL lokal: ComfyUI mit DreamShaper XL Turbo auf Toms RTX 2080 (8 GB), rembg/BiRefNet zum Freistellen, Skript in `werkzeuge/ki-assets/lokal/`. Später ein eigener Stil-LoRA aus 20–30 ausgewählten Bildern | kostenlos | deutlich besser und einheitlich |
 
 **Regeln für Assets:** Figuren einzeln, ganz, auf weißem Hintergrund (Geister auf schwarzem), Blick nach rechts, eher helle Kleidung oder Rotakzente. Jeder Prompt nutzt den gemeinsamen Stilteil und nennt keine anderen Spiele oder Künstler. Gute Seeds werden dokumentiert. Werkzeuge und Prompts: `werkzeuge/ki-assets/` und `docs/kunst/ki-assets.md`.
 

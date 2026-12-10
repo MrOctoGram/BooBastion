@@ -1,0 +1,68 @@
+{
+  "checkpoint": "DreamShaperXL_Turbo_v2_1.safetensors",
+  "steps": 8,
+  "cfg": 2.0,
+  "assets": [
+    {
+      "id": "besucher_paar",
+      "style": "dark comic book illustration, heavy black ink outlines, bold inked linework, cel shading with hard shadows, desaturated palette with deep red accents, contemporary 2020s everyday people, crisp details",
+      "prompt": "full body, young modern couple in their thirties, man wearing a grey hoodie, jeans and sneakers, woman wearing a beige puffer jacket and jeans, holding hands, looking around nervously, eye level view, two characters centered, isolated on plain flat light grey background",
+      "negative": "victorian, gothic clothing, trench coat, long coat, vampire, suit, tie, pale goth makeup",
+      "size": [1024, 1024], "count": 3
+    },
+    {
+      "id": "besucher_kinder",
+      "style": "dark comic book illustration, heavy black ink outlines, bold inked linework, cel shading with hard shadows, desaturated palette with deep red accents, contemporary 2020s everyday people, crisp details",
+      "prompt": "full body, (two small kids aged 8:1.4), short little boy in a red rain jacket and little girl with backpack and pigtails, small child proportions, big curious eyes, one holding a flashlight, eye level view, two characters centered, isolated on plain flat light grey background",
+      "negative": "adult, teenager, tall, victorian, gothic clothing, top hat, coat, makeup, monsters",
+      "size": [1024, 1024], "count": 3
+    },
+    {
+      "id": "besucher_influencerin",
+      "style": "dark comic book illustration, heavy black ink outlines, bold inked linework, cel shading with hard shadows, desaturated palette with deep red accents, contemporary 2020s everyday people, crisp details",
+      "prompt": "full body character, young female influencer with blonde ponytail, oversized white hoodie, leggings and chunky sneakers, (holding a selfie stick with a smartphone in front of her face:1.3), ring light clipped on phone, talking to camera, eye level view, single character centered, isolated on plain flat light grey background",
+      "negative": "victorian, gothic clothing, red hood, cloak, vampire, pale goth makeup",
+      "size": [832, 1216], "count": 3
+    },
+    {
+      "id": "moebel_tv",
+      "kind": "object",
+      "style": "dark graphic novel ink illustration, heavy black ink outlines, bold inked linework, cel shading with hard shadows, flat muted colors, near-black palette with deep red accents, crisp details",
+      "prompt": "(one big modern flat screen television on a simple low black sideboard:1.4), screen showing only static blue glow, nothing else, single isolated object, isometric three-quarter view from above, isolated on plain flat light grey background",
+      "negative": "room, interior, scene, floor, rug, walls, multiple objects, second tv, desk, table, books, speakers, retro, crt, computer, keyboard, game console, person on screen, face, text, logo",
+      "size": [1216, 832], "count": 3
+    },
+    {
+      "id": "spuk_spiegel",
+      "kind": "object",
+      "style": "dark graphic novel ink illustration, heavy black ink outlines, bold inked linework, cel shading with hard shadows, flat muted colors, near-black palette with deep red accents, crisp details",
+      "prompt": "(ornate antique standing mirror with black baroque frame:1.3), the glass shows a faint pale ghostly female silhouette, eerie, single isolated object, isometric three-quarter view from above, isolated on plain flat light grey background",
+      "negative": "room, interior, scene, walls, multiple objects, blood, text",
+      "size": [832, 1216], "count": 3
+    },
+    {
+      "id": "spuk_portraet",
+      "kind": "object",
+      "style": "dark graphic novel ink illustration, heavy black ink outlines, bold inked linework, cel shading with hard shadows, flat muted colors, near-black palette with deep red accents, crisp details",
+      "prompt": "(oval antique portrait painting in an ornate black frame:1.3), painting of a pale aristocratic countess with dark hair and white lace collar, her eyes seem to follow you, front view, single isolated object, isolated on plain flat light grey background",
+      "negative": "room, wall, scene, multiple objects, blood, text",
+      "size": [832, 1216], "count": 3
+    },
+    {
+      "id": "spuk_smartlampe",
+      "kind": "object",
+      "style": "dark graphic novel ink illustration, heavy black ink outlines, bold inked linework, cel shading with hard shadows, flat muted colors, near-black palette with deep red accents, crisp details",
+      "prompt": "(modern smart table lamp flickering with eerie cold green light:1.3), small sparks, single isolated object, isometric three-quarter view from above, isolated on plain flat light grey background",
+      "negative": "room, interior, scene, table, multiple objects, text",
+      "size": [1024, 1024], "count": 3
+    },
+    {
+      "id": "spuk_kronleuchter",
+      "kind": "object",
+      "style": "dark graphic novel ink illustration, heavy black ink outlines, bold inked linework, cel shading with hard shadows, flat muted colors, near-black palette with deep red accents, crisp details",
+      "prompt": "(swinging antique black iron chandelier with dripping candles:1.3), hanging chain, ghostly pale flames, single isolated object, isometric three-quarter view from above, isolated on plain flat light grey background",
+      "negative": "room, ceiling, interior, scene, multiple objects, text",
+      "size": [1024, 1024], "count": 3
+    }
+  ]
+}

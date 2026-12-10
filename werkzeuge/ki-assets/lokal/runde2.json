@@ -1,0 +1,102 @@
+{
+  "checkpoint": "DreamShaperXL_Turbo_v2_1.safetensors",
+  "steps": 8,
+  "cfg": 2.0,
+  "assets": [
+    {
+      "id": "graefin_geist",
+      "prompt": "full body character, ghost of a victorian countess, translucent spectral apparition, entire body glowing pale white and ice blue, see-through flowing white lace gown with long veil drifting like smoke, gown fading into wispy mist at the bottom, no feet, floating, pale luminous face with dark hollow eyes, sorrowful and eerie, ethereal glow outline, entire figure visible from head to the end of the gown with empty margin around it, single character centered, isolated on plain flat dark grey background",
+      "negative": "vampire, fangs, red lips, black dress, dark clothing, solid opaque body, feet, shoes, red, crimson, red hair, roses, cropped, cut off, ground, floor",
+      "size": [
+        832,
+        1216
+      ],
+      "count": 4,
+      "style": "gothic horror comic illustration, heavy black ink outlines, bold inked linework, cel shading with hard shadows, cold palette of white, pale grey and ice blue only, hand-drawn graphic novel style, crisp details"
+    },
+    {
+      "id": "moebel_sessel",
+      "prompt": "antique victorian red velvet wingback armchair, single isolated object, isometric three-quarter view from above, empty, unoccupied, isolated on plain flat light grey background",
+      "size": [
+        1024,
+        1024
+      ],
+      "count": 3,
+      "kind": "object",
+      "style": "dark graphic novel ink illustration of a single piece of furniture, heavy black ink outlines, bold inked linework, cel shading with hard shadows, flat muted colors, near-black palette with deep red accents, crisp details",
+      "negative": "room, interior, scene, floor, rug, walls, multiple objects, bed, superhero, cartoon characters, text, logo, game console, controller, gamepad, keyboard, papers, books, candles"
+    },
+    {
+      "id": "moebel_sofa",
+      "prompt": "modern red leather sofa, single isolated object, isometric three-quarter view from above, empty, unoccupied, isolated on plain flat light grey background",
+      "size": [
+        1216,
+        832
+      ],
+      "count": 3,
+      "kind": "object",
+      "style": "dark graphic novel ink illustration of a single piece of furniture, heavy black ink outlines, bold inked linework, cel shading with hard shadows, flat muted colors, near-black palette with deep red accents, crisp details",
+      "negative": "room, interior, scene, floor, rug, walls, multiple objects, bed, superhero, cartoon characters, text, logo, game console, controller, gamepad, keyboard, papers, books, candles"
+    },
+    {
+      "id": "moebel_kamin",
+      "prompt": "ornate black victorian fireplace with small fire, single isolated object, isometric three-quarter view from above, empty, unoccupied, isolated on plain flat light grey background",
+      "size": [
+        1024,
+        1024
+      ],
+      "count": 3,
+      "kind": "object",
+      "style": "dark graphic novel ink illustration of a single piece of furniture, heavy black ink outlines, bold inked linework, cel shading with hard shadows, flat muted colors, near-black palette with deep red accents, crisp details",
+      "negative": "room, interior, scene, floor, rug, walls, multiple objects, bed, superhero, cartoon characters, text, logo, game console, controller, gamepad, keyboard, papers, books, candles"
+    },
+    {
+      "id": "moebel_tv",
+      "prompt": "large ultra thin modern 2020s flat screen smart TV, dark screen with faint blue glow, standing on a sleek black low sideboard, single isolated object, isometric three-quarter view from above, empty, unoccupied, isolated on plain flat light grey background",
+      "size": [
+        1216,
+        832
+      ],
+      "count": 3,
+      "kind": "object",
+      "style": "dark graphic novel ink illustration of a single piece of furniture, heavy black ink outlines, bold inked linework, cel shading with hard shadows, flat muted colors, near-black palette with deep red accents, crisp details",
+      "negative": "room, interior, scene, floor, rug, walls, multiple objects, bed, superhero, cartoon characters, text, logo, retro, vintage, crt, computer, keyboard, radio, game console, controller, gamepad, keyboard, papers, books, candles"
+    },
+    {
+      "id": "moebel_stehlampe",
+      "prompt": "modern tall square paper floor lamp glowing warm, single isolated object, isometric three-quarter view from above, empty, unoccupied, isolated on plain flat light grey background",
+      "size": [
+        832,
+        1216
+      ],
+      "count": 3,
+      "kind": "object",
+      "style": "dark graphic novel ink illustration of a single piece of furniture, heavy black ink outlines, bold inked linework, cel shading with hard shadows, flat muted colors, near-black palette with deep red accents, crisp details",
+      "negative": "room, interior, scene, floor, rug, walls, multiple objects, bed, superhero, cartoon characters, text, logo, game console, controller, gamepad, keyboard, papers, books, candles"
+    },
+    {
+      "id": "moebel_saugroboter",
+      "prompt": "round black robot vacuum cleaner with glowing red eye light, slightly creepy, single isolated object, isometric three-quarter view from above, empty, unoccupied, isolated on plain flat light grey background",
+      "size": [
+        1024,
+        1024
+      ],
+      "count": 3,
+      "kind": "object",
+      "style": "dark graphic novel ink illustration of a single piece of furniture, heavy black ink outlines, bold inked linework, cel shading with hard shadows, flat muted colors, near-black palette with deep red accents, crisp details",
+      "negative": "room, interior, scene, floor, rug, walls, multiple objects, bed, superhero, cartoon characters, text, logo, top-down view, flat, game console, controller, gamepad, keyboard, papers, books, candles"
+    },
+    {
+      "id": "moebel_vitrine",
+      "prompt": "antique dark wooden glass display cabinet with old porcelain inside, single isolated object, isometric three-quarter view from above, empty, unoccupied, isolated on plain flat light grey background",
+      "size": [
+        832,
+        1216
+      ],
+      "count": 3,
+      "kind": "object",
+      "style": "dark graphic novel ink illustration of a single piece of furniture, heavy black ink outlines, bold inked linework, cel shading with hard shadows, flat muted colors, near-black palette with deep red accents, crisp details",
+      "negative": "room, interior, scene, floor, rug, walls, multiple objects, bed, superhero, cartoon characters, text, logo, game console, controller, gamepad, keyboard, papers, books, candles"
+    }
+  ]
+}

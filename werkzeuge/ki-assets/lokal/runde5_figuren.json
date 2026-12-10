@@ -1,0 +1,56 @@
+{
+  "checkpoint": "DreamShaperXL_Turbo_v2_1.safetensors",
+  "steps": 8,
+  "cfg": 2.0,
+  "_hinweis": "Figuren fuer Animation: einzeln, Ganzkoerper Kopf bis Fuss, neutrale Haltung, Arme leicht vom Koerper weg.",
+  "assets": [
+    {
+      "id": "fig_maklerin",
+      "prompt": "(full body from head to toe, feet and shoes fully visible, empty margin around the figure:1.3), confident modern real estate agent woman, long dark red hair, very long legs, black suit with blazer and tight pencil skirt, white shirt and red tie, high heels, holding a tablet in one hand, (standing straight in a relaxed neutral pose, arms hanging slightly away from the body, legs slightly apart:1.2), facing the viewer, eye level view, single character centered, isolated on plain flat light grey background",
+      "negative": "cropped, cut off feet, sitting, crossed arms, hands in pockets, multiple characters",
+      "size": [832, 1216], "count": 3
+    },
+    {
+      "id": "fig_handwerker",
+      "style": "dark comic book illustration, heavy black ink outlines, bold inked linework, cel shading with hard shadows, desaturated palette with deep red accents, contemporary 2020s everyday people, crisp details",
+      "prompt": "(full body from head to toe, boots fully visible, empty margin around the figure:1.3), burly handyman in grey work overalls and red cap, toolbox in one hand, (standing straight in a relaxed neutral pose, arms hanging slightly away from the body, legs slightly apart:1.2), facing the viewer, eye level view, single character centered, isolated on plain flat light grey background",
+      "negative": "cropped, cut off feet, victorian, gothic clothing, crossed arms, multiple characters",
+      "size": [832, 1216], "count": 3
+    },
+    {
+      "id": "fig_influencerin",
+      "style": "dark comic book illustration, heavy black ink outlines, bold inked linework, cel shading with hard shadows, desaturated palette with deep red accents, contemporary 2020s everyday people, crisp details",
+      "prompt": "(full body from head to toe, sneakers fully visible, empty margin around the figure:1.3), young female influencer with blonde ponytail, oversized white hoodie, leggings and chunky sneakers, holding a smartphone up in one hand, (standing straight in a relaxed neutral pose, other arm hanging slightly away from the body, legs slightly apart:1.2), facing the viewer, eye level view, single character centered, isolated on plain flat light grey background",
+      "negative": "cropped, cut off feet, victorian, gothic clothing, red hood, cloak, multiple characters",
+      "size": [832, 1216], "count": 3
+    },
+    {
+      "id": "fig_mann",
+      "style": "dark comic book illustration, heavy black ink outlines, bold inked linework, cel shading with hard shadows, desaturated palette with deep red accents, contemporary 2020s everyday people, crisp details",
+      "prompt": "(full body from head to toe, sneakers fully visible, empty margin around the figure:1.3), young modern man in his thirties, grey hoodie, jeans and sneakers, nervous expression, (standing straight in a relaxed neutral pose, arms hanging slightly away from the body, legs slightly apart:1.2), facing the viewer, eye level view, single character centered, isolated on plain flat light grey background",
+      "negative": "cropped, cut off feet, victorian, gothic clothing, trench coat, suit, multiple characters, woman",
+      "size": [832, 1216], "count": 3
+    },
+    {
+      "id": "fig_frau",
+      "style": "dark comic book illustration, heavy black ink outlines, bold inked linework, cel shading with hard shadows, desaturated palette with deep red accents, contemporary 2020s everyday people, crisp details",
+      "prompt": "(full body from head to toe, boots fully visible, empty margin around the figure:1.3), young modern woman in her thirties, beige puffer jacket, jeans and ankle boots, shoulder length brown hair, nervous expression, (standing straight in a relaxed neutral pose, arms hanging slightly away from the body, legs slightly apart:1.2), facing the viewer, eye level view, single character centered, isolated on plain flat light grey background",
+      "negative": "cropped, cut off feet, victorian, gothic clothing, trench coat, multiple characters, man",
+      "size": [832, 1216], "count": 3
+    },
+    {
+      "id": "fig_junge",
+      "style": "dark comic book illustration, heavy black ink outlines, bold inked linework, cel shading with hard shadows, desaturated palette with deep red accents, contemporary 2020s everyday people, crisp details",
+      "prompt": "(full body from head to toe, sneakers fully visible, empty margin around the figure:1.3), (little boy, 8 years old, small child proportions, big head:1.4), red rain jacket, shorts and sneakers, holding a flashlight in one hand, curious big eyes, (standing straight in a relaxed neutral pose, arms slightly away from the body:1.2), facing the viewer, eye level view, single character centered, isolated on plain flat light grey background",
+      "negative": "cropped, cut off feet, adult, teenager, tall, victorian, multiple characters",
+      "size": [832, 1216], "count": 3
+    },
+    {
+      "id": "fig_maedchen",
+      "style": "dark comic book illustration, heavy black ink outlines, bold inked linework, cel shading with hard shadows, desaturated palette with deep red accents, contemporary 2020s everyday people, crisp details",
+      "prompt": "(full body from head to toe, shoes fully visible, empty margin around the figure:1.3), (little girl, 8 years old, small child proportions, big head:1.4), pigtails, small backpack, grey jacket and leggings, curious big eyes, (standing straight in a relaxed neutral pose, arms slightly away from the body:1.2), facing the viewer, eye level view, single character centered, isolated on plain flat light grey background",
+      "negative": "cropped, cut off feet, adult, teenager, tall, victorian, multiple characters",
+      "size": [832, 1216], "count": 3
+    }
+  ]
+}

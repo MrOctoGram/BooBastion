@@ -1,0 +1,44 @@
+{
+  "checkpoint": "DreamShaperXL_Turbo_v2_1.safetensors",
+  "steps": 8,
+  "cfg": 2.0,
+  "assets": [
+    {
+      "id": "moebel_tv",
+      "kind": "object",
+      "style": "dark graphic novel ink illustration, heavy black ink outlines, bold inked linework, cel shading with hard shadows, flat muted colors, near-black palette with deep red accents, crisp details",
+      "prompt": "(big black flat screen television:1.4) with glowing pale blue screen, mounted on top of a low black media console, single isolated object, isometric three-quarter view from above, isolated on plain flat light grey background",
+      "negative": "room, interior, scene, floor, rug, walls, multiple objects, retro, crt, computer, keyboard, game console, text, logo",
+      "size": [1216, 832], "count": 3
+    },
+    {
+      "id": "moebel_kamin",
+      "kind": "object",
+      "style": "dark graphic novel ink illustration, heavy black ink outlines, bold inked linework, cel shading with hard shadows, flat muted colors, near-black palette with deep red accents, crisp details",
+      "prompt": "(ornate black cast iron victorian fireplace with burning orange fire inside:1.4), carved mantelpiece, single isolated object, isometric three-quarter view from above, isolated on plain flat light grey background",
+      "negative": "room, interior, scene, rug, walls, multiple objects, armchair, chair, cabinet, books, papers, candles, text",
+      "size": [1024, 1024], "count": 3
+    },
+    {
+      "id": "besucher_paar",
+      "prompt": "full body, young modern couple standing together, man in casual jacket and jeans, woman in trench coat, both looking around nervously, eye level view, two characters centered, isolated on plain flat light grey background",
+      "size": [1024, 1024], "count": 2
+    },
+    {
+      "id": "besucher_handwerker",
+      "prompt": "full body character, burly handyman in grey work overalls and red cap, toolbox in hand, eye level view, single character centered, isolated on plain flat light grey background",
+      "size": [832, 1216], "count": 2
+    },
+    {
+      "id": "besucher_influencerin",
+      "prompt": "full body character, young female influencer in black hoodie and leggings, holding a smartphone on a selfie stick filming herself, eye level view, single character centered, isolated on plain flat light grey background",
+      "size": [832, 1216], "count": 2
+    },
+    {
+      "id": "besucher_kinder",
+      "prompt": "full body, two curious children, boy and girl around ten years old, in modern casual clothes, one holding a flashlight, eye level view, two characters centered, isolated on plain flat light grey background",
+      "negative": "scary faces, monsters",
+      "size": [1024, 1024], "count": 2
+    }
+  ]
+}
