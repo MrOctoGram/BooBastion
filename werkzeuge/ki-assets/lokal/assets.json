@@ -1,0 +1,32 @@
+{
+  "checkpoint": "DreamShaperXL_Turbo_v2_1.safetensors",
+  "steps": 8,
+  "cfg": 2.0,
+  "assets": [
+    {
+      "id": "graefin",
+      "prompt": "full body character, elegant ghost countess in a flowing white victorian lace gown with corset and long veil, pale glowing white skin, long bell sleeves, dark hollow eyes, eerie but not bloody, floating slightly above the ground, isometric three-quarter view from above, single character centered, isolated on plain flat light grey background",
+      "size": [832, 1216],
+      "count": 3
+    },
+    {
+      "id": "maklerin",
+      "prompt": "full body character, confident modern real estate agent woman, long dark red hair, very long legs, black suit with blazer and tight pencil skirt, white shirt and red tie, high heels, holding a tablet, eye level view, single character centered, isolated on plain flat light grey background",
+      "size": [832, 1216],
+      "count": 3
+    },
+    {
+      "id": "spuk_smartspeaker",
+      "prompt": "single object, haunted modern smart speaker on a small antique side table, eerie glowing cyan ring light, ghostly wisps around it, isometric view, game asset, isolated on plain flat light grey background",
+      "size": [1024, 1024],
+      "count": 2
+    },
+    {
+      "id": "raum_salon",
+      "prompt": "isometric cutaway room, single room of an old manor house mixed with modern smart home gadgets, victorian armchair, fireplace, wall mounted flat screen, robot vacuum, two walls and floor visible, diorama, game asset, isolated on plain flat light grey background",
+      "size": [1216, 832],
+      "count": 2,
+      "cutout": true
+    }
+  ]
+}

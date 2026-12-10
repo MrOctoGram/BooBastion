@@ -33,10 +33,18 @@ Gemeinsamer Stilteil:
 
 | Asset | Prompt-Name in `erzeugen.py` | Seed | Nachbearbeitung |
 | --- | --- | --- | --- |
-| Maklerin (neu, längere Beine) | `makl7` | 24 | `freistellen.py --hell` |
-| Kinder auf Mutprobe | `kids7` | 23 | `freistellen.py --hell` |
-| Kaufinteressenten (Paar) | `paar` | 93 | `freistellen.py --hell`, Sockel unten abgeschnitten |
-| Handwerker, Influencerin, Geist | aus `prototyp/iso-haus/assets/` | | unverändert übernommen |
+Seit 2026-12-10 lokal erzeugt (DreamShaper XL Turbo, siehe unten). Die Seeds dieser ersten Runde wurden nicht gespeichert; ab jetzt schreibt `generate.py` sie neben jedes Bild.
+
+| Datei | Auftrag in `werkzeuge/ki-assets/lokal/` | Variante | Nachbearbeitung |
+| --- | --- | --- | --- |
+| `maklerin.webp` | `runde5_figuren.json`, `fig_maklerin` | 2 | freigestellt, auf 760 px Höhe |
+| `handwerker.webp` | `runde5_figuren.json`, `fig_handwerker` | 3 | freigestellt, auf 760 px Höhe |
+| `influencerin.webp` | `runde5_figuren.json`, `fig_influencerin` | 1 | freigestellt, auf 760 px Höhe |
+| `paar.webp` | `fig_mann` + `fig_frau` | 2 + 2 | einzeln erzeugt, nebeneinandergesetzt (Frau 94 % Höhe) |
+| `kids.webp` | `fig_junge` + `fig_maedchen` | 1 + 2 | einzeln erzeugt, nebeneinandergesetzt |
+| `geist.webp` | `runde2.json`, `graefin_geist` | 1 | freigestellt, auf 760 px Höhe |
+
+Alle sechs Bilder zusammen 321 KB (gzip), innerhalb des Leistungsbudgets (400 KB, je Datei 120 KB).
 
 Tipp aus der Maklerin: „seen slightly from above“ und „exaggerated proportions“ machen die Beine kurz. Besser „eye level view“ und „adult fashion proportions, long legs“. Bei Frauenfiguren immer eine Rocklänge angeben, sonst werden die Bilder schnell zu freizügig für ein Spiel ab 10.
 
@@ -46,9 +54,28 @@ Tipp aus der Maklerin: „seen slightly from above“ und „exaggerated proport
 - Figuren werden oft halbrealistisch statt gezeichnet; Stil schwankt von Bild zu Bild.
 - Hände, Füße und abgeschnittene Beine kommen häufig vor; pro Asset 4 bis 8 Versuche einplanen.
 
-## Nächster Schritt: lokal auf Toms PC (RTX 2080 Ti, 11 GB)
+## Lokal auf Toms PC (seit 2026-12-10)
 
-Kostenlos und deutlich besser: ComfyUI oder Forge mit SDXL (läuft flüssig mit 11 GB), dazu ein eigener Stil-LoRA aus 20 bis 30 ausgewählten Bildern, damit alle Assets gleich aussehen. Flux geht auf der Karte nur in verkleinerten Fassungen und langsam.
+Toms PC hat eine **RTX 2080 mit 8 GB** (nicht 2080 Ti / 11 GB). Eingerichtet und erprobt:
+
+- **ComfyUI** (offizielle portable Fassung) unter `C:\BooBastionAI\ComfyUI_windows_portable`, per HTTP-API angesteuert.
+- **Modell:** DreamShaper XL Turbo v2.1 (SDXL), 8 Schritte, CFG 2, Sampler `dpmpp_sde` / `karras`. Rund 35 s pro Bild inklusive Freistellen.
+- **Freistellen:** rembg mit BiRefNet (`birefnet-general`) auf der CPU, damit die Grafikkarte frei bleibt.
+- **Skript und Auftragslisten:** `werkzeuge/ki-assets/lokal/` (`generate.py`, `runde*.json`, zwei Startdateien). Jedes Bild bekommt eine `.json` daneben mit Seed und Prompt.
+
+Läuft ein Spiel nebenbei, ist der Grafikspeicher voll: dann erst nach dem Spielen erzeugen.
+
+### Was die Prompts gelernt haben
+
+- **Stil zuerst und gewichtet** (`(… :1.3)`), sonst kippt das Modell bei langen Motivbeschreibungen ins Fotorealistische.
+- **Gegenstände** bekommen einen eigenen Stiltext ohne „gothic horror / victorian mood“, sonst erscheinen Personen im Sessel oder ganze Zimmer. „game prop“ erzeugt Spielkonsolen.
+- **Besucher** bekommen einen eigenen modernen Stiltext („contemporary 2020s everyday people“). Mit „victorian“ im Stil werden alle zu Gothic-Figuren.
+- **Geist der Gräfin:** kalte Palette (Weiß, Grau, Eisblau), „red“ im Negativ-Prompt. Durchsichtigkeit und Leuchten im Spiel machen, nicht im Bild.
+- **Figuren fürs Animieren:** eine Person pro Bild, `(full body from head to toe, feet fully visible, empty margin around the figure:1.3)`, neutrale Haltung mit Armen leicht vom Körper. Kinder brauchen `(… 8 years old, small child proportions:1.4)`.
+- Kein rotes Wachs an Kerzen und Kronleuchtern: sieht nach Blut aus.
+- Räume als Ganzes kommen nicht isometrisch heraus: Möbel einzeln erzeugen und im Spiel zusammensetzen.
+
+Ein eigener Stil-LoRA aus 20 bis 30 ausgewählten Bildern bleibt der nächste Schritt für noch einheitlichere Assets.
 
 ## Lesbarkeit: Hintergrund düster, Figuren klar
 
